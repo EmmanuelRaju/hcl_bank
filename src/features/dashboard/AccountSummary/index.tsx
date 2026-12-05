@@ -20,6 +20,7 @@ export function AccountSummary({
   onNavigate: (screen: Screen) => void;
 }) {
   const [showBalance, setShowBalance] = useState(true);
+  const [showAccountNumber, setShowAccountNumber] = useState(false);
 
   return (
     <Card className="account-summary-card">
@@ -67,9 +68,24 @@ export function AccountSummary({
         </div>
         <div>
           <span>Account number</span>
-          <strong>
-            •••• •••• {accountNumber.replace(/\D/g, "").slice(-4)}
-          </strong>
+          <div className="account-number-value">
+            <strong>
+              {showAccountNumber
+                ? accountNumber
+                : `•••• •••• ${accountNumber.replace(/\D/g, "").slice(-4)}`}
+            </strong>
+            <IconButton
+              className="account-number-visibility"
+              label={
+                showAccountNumber
+                  ? "Hide account number"
+                  : "Show account number"
+              }
+              onClick={() => setShowAccountNumber((visible) => !visible)}
+            >
+              {showAccountNumber ? <EyeOff size={16} /> : <Eye size={16} />}
+            </IconButton>
+          </div>
         </div>
         <div>
           <span>Currency</span>

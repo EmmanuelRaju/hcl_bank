@@ -763,6 +763,20 @@ input:disabled {
   font-size: 14px;
   font-weight: 600;
 }
+.account-number-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.account-summary-card .account-number-visibility {
+  width: 25px;
+  height: 25px;
+  color: #fff;
+}
+.account-summary-card .account-number-visibility:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
 .icon-button {
   width: 29px;
   height: 29px;

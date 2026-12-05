@@ -280,6 +280,30 @@ describe("My Bank application flow", () => {
       await screen.findByRole("heading", { name: "Good morning, Priya" }),
     ).toBeInTheDocument();
     expect(screen.getByText("₹12,480.50")).toBeInTheDocument();
+
+    const accountOverview = screen.getByRole("region", {
+      name: "Account overview",
+    });
+    expect(
+      within(accountOverview).getByText("•••• •••• 1923"),
+    ).toBeInTheDocument();
+    await user.click(
+      within(accountOverview).getByRole("button", {
+        name: "Show account number",
+      }),
+    );
+    expect(
+      within(accountOverview).getByText("4021 8840 1923"),
+    ).toBeInTheDocument();
+    expect(within(accountOverview).getByText("₹12,480.50")).toBeInTheDocument();
+    await user.click(
+      within(accountOverview).getByRole("button", {
+        name: "Hide account number",
+      }),
+    );
+    expect(
+      within(accountOverview).getByText("•••• •••• 1923"),
+    ).toBeInTheDocument();
   });
 
   it("restores the server session after a refresh and signs out cleanly", async () => {
