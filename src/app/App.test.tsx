@@ -272,25 +272,29 @@ describe("My Bank application flow", () => {
     expect(screen.getByText("₹12,480.50")).toBeInTheDocument();
   });
 
-  it("stays signed in on the same page after a refresh and signs out cleanly", async () => {
+  it("restores the server session after a refresh and signs out cleanly", async () => {
     const user = userEvent.setup();
     const first = render(<App />);
     await signIn(user);
     await user.click(screen.getByRole("button", { name: "Account Details" }));
-    expect(await screen.findByRole("heading", { name: "Profile & Account Details" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Profile & Account Details",
+      }),
+    ).toBeInTheDocument();
     first.unmount();
 
-    // A fresh session service reads the stored session the way a page reload would.
-    const { MockSessionService } = await import("../services/mockSessionService");
-    expect(new MockSessionService().getCurrentSession()?.customerId).toBe("MB-402918");
+    expect(apiState.session?.customerId).toBe("MB-402918");
 
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Profile & Account Details" })).toBeInTheDocument();
-    expect(await screen.findByText("Last 10 transactions")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Good morning, Priya" }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(screen.getByRole("button", { name: "Sign in to My Bank" })).toBeInTheDocument();
-    expect(sessionStorage.getItem("mybank:demo:session")).toBeNull();
-    expect(sessionStorage.getItem("mybank:demo:screen")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Sign in to My Bank" }),
+    ).toBeInTheDocument();
+    expect(apiState.session).toBeNull();
   });
   it("does not enter the account area when demo credentials are incorrect", async () => {
     const user = userEvent.setup();
