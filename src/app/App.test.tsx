@@ -237,7 +237,7 @@ beforeEach(() => {
     users: {
       "MB-402918": {
         password: "DemoOnly123",
-        displayName: "Priya Nair",
+        displayName: "Srinivas Vasari",
         email: "priya@example.invalid",
         phone: "+447700900412",
       },
@@ -278,7 +278,7 @@ describe("My Bank application flow", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("₹12,480.50")).toBeInTheDocument();
@@ -319,7 +319,7 @@ describe("My Bank application flow", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: "Good evening, Priya",
+          name: "Good evening, Srinivas",
         }),
       ).toBeInTheDocument();
     } finally {
@@ -344,7 +344,7 @@ describe("My Bank application flow", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -366,7 +366,7 @@ describe("My Bank application flow", () => {
     );
     expect(
       screen.queryByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).not.toBeInTheDocument();
   });
@@ -377,7 +377,7 @@ describe("My Bank application flow", () => {
     await signIn(user);
     expect(
       screen.getByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
 
@@ -517,7 +517,7 @@ describe("My Bank application flow", () => {
     await signIn(user);
     expect(
       screen.getByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
 
@@ -569,7 +569,7 @@ describe("My Bank application flow", () => {
     await user.click(screen.getByRole("button", { name: "Confirm transfer" }));
     expect(
       screen.getByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
     expect(
@@ -612,7 +612,7 @@ describe("My Bank application flow", () => {
     await user.click(screen.getByRole("button", { name: "Confirm transfer" }));
     expect(
       await screen.findByRole("heading", {
-        name: /Good (morning|afternoon|evening), Priya/,
+        name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
     expect(apiState.users["MB-402918"].phone).toBeNull();

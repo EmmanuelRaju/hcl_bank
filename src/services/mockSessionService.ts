@@ -6,7 +6,10 @@ export const DEMO_CREDENTIALS: DemoCredentials = {
 export const DEMO_SESSION_DURATION_MS = 15 * 60 * 1000;
 export const SESSION_STORAGE_KEY = "mybank:demo:session";
 
-export type SessionStorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type SessionStorageLike = Pick<
+  Storage,
+  "getItem" | "setItem" | "removeItem"
+>;
 
 function defaultStorage(): SessionStorageLike | null {
   try {
@@ -22,11 +25,12 @@ function parseSession(raw: string | null): DemoSession | null {
   try {
     const value = JSON.parse(raw) as Record<string, unknown> | null;
     if (
-      typeof value !== "object" || value === null
-      || typeof value.customerId !== "string"
-      || typeof value.displayName !== "string"
-      || typeof value.expiresAt !== "number"
-      || typeof value.generation !== "number"
+      typeof value !== "object" ||
+      value === null ||
+      typeof value.customerId !== "string" ||
+      typeof value.displayName !== "string" ||
+      typeof value.expiresAt !== "number" ||
+      typeof value.generation !== "number"
     ) {
       return null;
     }
@@ -58,15 +62,15 @@ export class MockSessionService implements SessionApi {
   }
   async signIn(credentials: DemoCredentials): Promise<DemoSession> {
     if (
-      credentials.customerId.trim() !== DEMO_CREDENTIALS.customerId
-      || credentials.password !== DEMO_CREDENTIALS.password
+      credentials.customerId.trim() !== DEMO_CREDENTIALS.customerId ||
+      credentials.password !== DEMO_CREDENTIALS.password
     ) {
       throw new Error("Customer ID or password is incorrect.");
     }
     this.generation += 1;
     this.session = {
       customerId: DEMO_CREDENTIALS.customerId,
-      displayName: "Priya Nair",
+      displayName: "Srinivas Vasari",
       expiresAt: this.now() + DEMO_SESSION_DURATION_MS,
       generation: this.generation,
     };

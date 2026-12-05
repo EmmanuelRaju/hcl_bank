@@ -122,7 +122,7 @@ export async function seedDemoAccount(
     ).run(
       userId,
       customerId,
-      "Priya Nair",
+      "Srinivas Vasari",
       phoneNumber,
       "priya@example.com",
       passwordHash,

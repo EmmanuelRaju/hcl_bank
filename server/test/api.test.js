@@ -66,7 +66,7 @@ test("health, authentication, and account data require a server session", async 
 
   const login = await signIn(agent);
   assert.equal(login.status, 200);
-  assert.equal(login.body.session.displayName, "Priya Nair");
+  assert.equal(login.body.session.displayName, "Srinivas Vasari");
   assert.ok(Number.isFinite(login.body.session.signedInAt));
   assert.equal(login.body.session.idleTimeoutMs, 120_000);
   assert.ok(login.body.session.expiresAt - Date.now() <= 120_000);

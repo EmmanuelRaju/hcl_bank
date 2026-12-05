@@ -11,10 +11,12 @@ describe("MockSessionService", () => {
   it("rejects unknown demo credentials without creating a session", async () => {
     const sessions = new MockSessionService(() => 1_000);
 
-    await expect(sessions.signIn({ ...DEMO_CREDENTIALS, customerId: "unknown" }))
-      .rejects.toThrow("Customer ID or password is incorrect.");
-    await expect(sessions.signIn({ ...DEMO_CREDENTIALS, password: "wrong" }))
-      .rejects.toThrow("Customer ID or password is incorrect.");
+    await expect(
+      sessions.signIn({ ...DEMO_CREDENTIALS, customerId: "unknown" }),
+    ).rejects.toThrow("Customer ID or password is incorrect.");
+    await expect(
+      sessions.signIn({ ...DEMO_CREDENTIALS, password: "wrong" }),
+    ).rejects.toThrow("Customer ID or password is incorrect.");
     expect(sessions.getCurrentSession()).toBeNull();
   });
 
@@ -28,7 +30,7 @@ describe("MockSessionService", () => {
 
     expect(session).toMatchObject({
       customerId: DEMO_CREDENTIALS.customerId,
-      displayName: "Priya Nair",
+      displayName: "Srinivas Vasari",
       expiresAt: now + DEMO_SESSION_DURATION_MS,
       generation: 1,
     });
@@ -43,18 +45,26 @@ describe("MockSessionService", () => {
   });
 
   describe("sessionStorage persistence", () => {
-    function memoryStorage(initial: Record<string, string> = {}): SessionStorageLike {
+    function memoryStorage(
+      initial: Record<string, string> = {},
+    ): SessionStorageLike {
       const items = new Map(Object.entries(initial));
       return {
         getItem: (key) => items.get(key) ?? null,
-        setItem: (key, value) => { items.set(key, value); },
-        removeItem: (key) => { items.delete(key); },
+        setItem: (key, value) => {
+          items.set(key, value);
+        },
+        removeItem: (key) => {
+          items.delete(key);
+        },
       };
     }
 
     it("stores the session on sign-in without the password and restores it after a refresh", async () => {
       const storage = memoryStorage();
-      const session = await new MockSessionService(() => 1_000, storage).signIn(DEMO_CREDENTIALS);
+      const session = await new MockSessionService(() => 1_000, storage).signIn(
+        DEMO_CREDENTIALS,
+      );
       const stored = storage.getItem(SESSION_STORAGE_KEY);
       expect(stored).not.toContain(DEMO_CREDENTIALS.password);
       const afterRefresh = new MockSessionService(() => 2_000, storage);
@@ -78,8 +88,13 @@ describe("MockSessionService", () => {
 
     it("drops an expired stored session when restoring", async () => {
       const storage = memoryStorage();
-      const session = await new MockSessionService(() => 1_000, storage).signIn(DEMO_CREDENTIALS);
-      const afterExpiry = new MockSessionService(() => session.expiresAt, storage);
+      const session = await new MockSessionService(() => 1_000, storage).signIn(
+        DEMO_CREDENTIALS,
+      );
+      const afterExpiry = new MockSessionService(
+        () => session.expiresAt,
+        storage,
+      );
       expect(afterExpiry.getCurrentSession()).toBeNull();
       expect(storage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     });
@@ -87,17 +102,34 @@ describe("MockSessionService", () => {
     it.each([
       ["invalid JSON", "{not json"],
       ["null", "null"],
-      ["a wrong shape", JSON.stringify({ customerId: "MB-402918", displayName: "x", expiresAt: "soon", generation: 1 })],
+      [
+        "a wrong shape",
+        JSON.stringify({
+          customerId: "MB-402918",
+          displayName: "x",
+          expiresAt: "soon",
+          generation: 1,
+        }),
+      ],
     ])("ignores %s in storage", (_label, raw) => {
-      const sessions = new MockSessionService(() => 1_000, memoryStorage({ [SESSION_STORAGE_KEY]: raw }));
+      const sessions = new MockSessionService(
+        () => 1_000,
+        memoryStorage({ [SESSION_STORAGE_KEY]: raw }),
+      );
       expect(sessions.getCurrentSession()).toBeNull();
     });
 
     it("keeps working in memory when storage throws or is unavailable", async () => {
       const failing: SessionStorageLike = {
-        getItem: () => { throw new Error("blocked"); },
-        setItem: () => { throw new Error("blocked"); },
-        removeItem: () => { throw new Error("blocked"); },
+        getItem: () => {
+          throw new Error("blocked");
+        },
+        setItem: () => {
+          throw new Error("blocked");
+        },
+        removeItem: () => {
+          throw new Error("blocked");
+        },
       };
       for (const storage of [failing, null]) {
         const sessions = new MockSessionService(() => 1_000, storage);
@@ -111,13 +143,19 @@ describe("MockSessionService", () => {
 
     it("falls back to no storage when sessionStorage access throws", () => {
       vi.stubGlobal("sessionStorage", undefined);
-      expect(new MockSessionService(() => 1_000).getCurrentSession()).toBeNull();
+      expect(
+        new MockSessionService(() => 1_000).getCurrentSession(),
+      ).toBeNull();
       Object.defineProperty(globalThis, "sessionStorage", {
         configurable: true,
-        get: () => { throw new Error("SecurityError"); },
+        get: () => {
+          throw new Error("SecurityError");
+        },
       });
       try {
-        expect(new MockSessionService(() => 1_000).getCurrentSession()).toBeNull();
+        expect(
+          new MockSessionService(() => 1_000).getCurrentSession(),
+        ).toBeNull();
       } finally {
         vi.unstubAllGlobals();
       }

@@ -75,7 +75,7 @@ export function RegisterPage({
                 autoComplete="name"
                 required
                 maxLength={100}
-                placeholder="Priya Nair"
+                placeholder="Srinivas Vasari"
               />
             </FormField>
             <FormField
