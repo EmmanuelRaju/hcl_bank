@@ -23,7 +23,10 @@ export function createTwilioVerify(env = process.env) {
   }
 
   return {
-    async send(phoneNumber) {
+    async send(phoneNumber, method = "sms") {
+      if (method !== "sms") {
+        throw new HttpError(400, "Twilio Verify supports SMS OTP only.");
+      }
       const verification = await getVerifyService().verifications.create({
         to: phoneNumber,
         channel: "sms",

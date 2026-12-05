@@ -9,11 +9,11 @@ import {
 } from "./middleware/requireSession.js";
 import { createAuthRouter } from "./routes/authRoutes.js";
 import { createBankingRouter } from "./routes/bankingRoutes.js";
-import { createTwilioVerify } from "./services/twilioVerify.js";
+import { createOtpVerify } from "./services/otpVerify.js";
 
 export function createApp({
   db,
-  twilioVerify = createTwilioVerify(),
+  otpVerify = createOtpVerify(),
   sessionDurationMs = SESSION_IDLE_TIMEOUT_MS,
   secureCookies = process.env.NODE_ENV === "production",
 } = {}) {
@@ -46,7 +46,7 @@ export function createApp({
     "/api",
     createAuthRouter({ db, requireAuth, sessionDurationMs, secureCookies }),
   );
-  app.use("/api", createBankingRouter({ db, requireAuth, twilioVerify }));
+  app.use("/api", createBankingRouter({ db, requireAuth, otpVerify }));
   app.use("/api", (_req, _res, next) =>
     next(new HttpError(404, "API route not found.")),
   );

@@ -1231,6 +1231,32 @@ input:disabled {
   color: var(--muted-dark);
   font-size: 9px;
 }
+.otp-method-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  margin: 11px 0 0;
+  padding: 0;
+  border: 0;
+}
+.otp-method-options legend {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.otp-method-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-dark);
+  font-size: 11px;
+  cursor: pointer;
+}
+.otp-method-choice input {
+  margin: 0;
+  accent-color: var(--color-brand-700);
+}
 .otp-delivery-info {
   display: flex;
   align-items: center;

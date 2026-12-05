@@ -9,7 +9,7 @@ import { createTwilioVerify } from "../src/services/twilioVerify.js";
 
 const fixtures = new Set();
 
-async function createFixture(t, { twilioVerify } = {}) {
+async function createFixture(t, { otpVerify } = {}) {
   const db = initializeDatabase(new Database(":memory:"));
   await seedDemoAccount(db, { phoneNumber: "+447700900412" });
   const fixture = {
@@ -17,7 +17,7 @@ async function createFixture(t, { twilioVerify } = {}) {
     smsSentTo: [],
     app: createApp({
       db,
-      twilioVerify: twilioVerify ?? {
+      otpVerify: otpVerify ?? {
         async send(phoneNumber) {
           fixture.smsSentTo.push(phoneNumber);
           return "VE-test-verification";
@@ -67,6 +67,7 @@ test("health, authentication, and account data require a server session", async 
   const login = await signIn(agent);
   assert.equal(login.status, 200);
   assert.equal(login.body.session.displayName, "Priya Nair");
+  assert.ok(Number.isFinite(login.body.session.signedInAt));
   assert.equal(login.body.session.idleTimeoutMs, 120_000);
   assert.ok(login.body.session.expiresAt - Date.now() <= 120_000);
   assert.ok(login.body.session.expiresAt - Date.now() > 119_000);
@@ -76,6 +77,10 @@ test("health, authentication, and account data require a server session", async 
   const currentSession = await agent.get("/api/auth/session");
   assert.equal(currentSession.body.session.customerId, "MB-402918");
   assert.equal(currentSession.body.session.phone, "+447700900412");
+  assert.equal(
+    currentSession.body.session.signedInAt,
+    login.body.session.signedInAt,
+  );
   assert.equal(currentSession.body.session.idleTimeoutMs, 120_000);
   assert.ok(
     currentSession.body.session.expiresAt >= login.body.session.expiresAt,
@@ -175,10 +180,21 @@ test("Twilio OTP challenge must be approved before an atomic transfer", async (t
   const { agent, smsSentTo } = await createFixture(t);
   await signIn(agent);
 
+  const unsupportedEmail = await agent
+    .post("/api/transfers/otp")
+    .send({ method: "email" });
+  assert.equal(unsupportedEmail.status, 400);
+  assert.match(
+    unsupportedEmail.body.error,
+    /Email OTP is available only in local demo mode/,
+  );
+  assert.deepEqual(smsSentTo, []);
+
   const challengeResponse = await agent
     .post("/api/transfers/otp")
     .send({ method: "sms" });
   assert.equal(challengeResponse.status, 201);
+  assert.equal(challengeResponse.body.method, "sms");
   assert.deepEqual(smsSentTo, ["+447700900412"]);
   const { challengeId } = challengeResponse.body;
 
@@ -196,6 +212,7 @@ test("Twilio OTP challenge must be approved before an atomic transfer", async (t
     otp: "123456",
   });
   assert.equal(completed.status, 200);
+  assert.equal(completed.body.phoneNumber, "+447700900412");
   assert.equal(completed.body.snapshot.balance, 12230.5);
   assert.equal(
     completed.body.snapshot.transactions[0].remarks,
@@ -210,10 +227,108 @@ test("Twilio OTP challenge must be approved before an atomic transfer", async (t
   assert.equal(replay.status, 400);
 });
 
+test("phone number for a phone-less account is saved only after verified transfer", async (t) => {
+  const { agent, db, smsSentTo } = await createFixture(t);
+  db.prepare("UPDATE users SET phone_e164 = NULL WHERE customer_id = ?").run(
+    "MB-402918",
+  );
+  await signIn(agent);
+
+  const missingPhone = await agent
+    .post("/api/transfers/otp")
+    .send({ method: "sms" });
+  assert.equal(missingPhone.status, 409);
+
+  const invalidPhone = await agent
+    .post("/api/transfers/otp")
+    .send({ method: "sms", phoneNumber: "12345" });
+  assert.equal(invalidPhone.status, 400);
+
+  const challengeResponse = await agent.post("/api/transfers/otp").send({
+    method: "sms",
+    phoneNumber: "+1 (415) 555-0123",
+  });
+  assert.equal(challengeResponse.status, 201);
+  assert.deepEqual(smsSentTo, ["+14155550123"]);
+  assert.equal(
+    db
+      .prepare("SELECT phone_e164 FROM users WHERE customer_id = ?")
+      .get("MB-402918").phone_e164,
+    null,
+  );
+
+  const transferBody = {
+    draft: { beneficiaryId: 1, amount: 250, remarks: "Utilities" },
+    challengeId: challengeResponse.body.challengeId,
+    otp: "000000",
+  };
+  assert.equal(
+    (await agent.post("/api/transfers").send(transferBody)).status,
+    400,
+  );
+  assert.equal(
+    db
+      .prepare("SELECT phone_e164 FROM users WHERE customer_id = ?")
+      .get("MB-402918").phone_e164,
+    null,
+  );
+
+  const completed = await agent
+    .post("/api/transfers")
+    .send({ ...transferBody, otp: "123456" });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.body.phoneNumber, "+14155550123");
+  assert.equal(
+    db
+      .prepare("SELECT phone_e164 FROM users WHERE customer_id = ?")
+      .get("MB-402918").phone_e164,
+    "+14155550123",
+  );
+});
+
 test("unconfigured Twilio Verify reports setup instructions without sending a code", async () => {
   const verify = createTwilioVerify({});
   await assert.rejects(verify.send("+447700900412"), {
     status: 503,
     message: /Twilio Verify is not configured/,
   });
+});
+
+test("local OTP mode needs no phone number or Twilio account and does not save a dummy phone", async (t) => {
+  const { agent, db } = await createFixture(t, {
+    otpVerify: {
+      demoCode: "123456",
+      async send() {
+        return "local-demo-verification";
+      },
+      async check(_phoneNumber, code) {
+        return code === "123456";
+      },
+    },
+  });
+  db.prepare("UPDATE users SET phone_e164 = NULL WHERE customer_id = ?").run(
+    "MB-402918",
+  );
+  await signIn(agent);
+
+  const challengeResponse = await agent
+    .post("/api/transfers/otp")
+    .send({ method: "email" });
+  assert.equal(challengeResponse.status, 201);
+  assert.equal(challengeResponse.body.method, "email");
+  assert.equal(challengeResponse.body.demoCode, "123456");
+
+  const completed = await agent.post("/api/transfers").send({
+    draft: { beneficiaryId: 1, amount: 250, remarks: "Utilities" },
+    challengeId: challengeResponse.body.challengeId,
+    otp: "123456",
+  });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.body.phoneNumber, undefined);
+  assert.equal(
+    db
+      .prepare("SELECT phone_e164 FROM users WHERE customer_id = ?")
+      .get("MB-402918").phone_e164,
+    null,
+  );
 });

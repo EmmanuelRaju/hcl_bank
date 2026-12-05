@@ -4,7 +4,7 @@ import {
   initialBeneficiaries,
   initialTransactions,
 } from "./demoData";
-import { filterTransactions, formatMoney } from "./format";
+import { filterTransactions, formatMoney, formatSignedInAt } from "./format";
 import { validateTransfer } from "./transfer";
 import type { Transaction } from "./types";
 
@@ -12,6 +12,14 @@ describe("formatMoney", () => {
   it("formats INR with Indian digit grouping and two fractional digits", () => {
     expect(formatMoney(12480.5)).toBe("₹12,480.50");
     expect(formatMoney(1234567.5)).toBe("₹12,34,567.50");
+  });
+});
+
+describe("formatSignedInAt", () => {
+  it("formats the sign-in timestamp in IST across a UTC date boundary", () => {
+    expect(formatSignedInAt(Date.parse("2026-12-03T20:00:00.000Z"))).toBe(
+      "04 Dec 2026, 01:30 am IST",
+    );
   });
 });
 

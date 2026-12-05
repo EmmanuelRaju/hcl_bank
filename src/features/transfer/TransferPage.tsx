@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   LockKeyhole,
+  Mail,
   Send,
   ShieldCheck,
   Smartphone,
@@ -9,6 +10,7 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 import type { Beneficiary, TransferDraft } from "../../domain/types";
 import type { ApiOtpChallenge } from "../../services/httpApi";
+import type { OtpMethod } from "../../services/types";
 import { formatMoney } from "../../domain/format";
 import { validateTransfer } from "../../domain/transfer";
 import { Button } from "../../components/ui/Button";
@@ -29,7 +31,7 @@ type TransferPageProps = {
     challengeId: string,
     otp: string,
   ) => Promise<void>;
-  onRequestOtp: () => Promise<ApiOtpChallenge>;
+  onRequestOtp: (method: OtpMethod) => Promise<ApiOtpChallenge>;
   onNotify: (message: string) => void;
   onCancel: () => void;
   onManageBeneficiaries: () => void;
@@ -50,6 +52,7 @@ export function TransferPage({
 }: TransferPageProps) {
   const [amount, setAmount] = useState("250.00");
   const [remarks, setRemarks] = useState("January utilities & shared expenses");
+  const [otpMethod, setOtpMethod] = useState<OtpMethod>("sms");
   const [otp, setOtp] = useState("");
   const [challenge, setChallenge] = useState<ApiOtpChallenge | null>(null);
   const [error, setError] = useState("");
@@ -66,9 +69,13 @@ export function TransferPage({
     setOtp("");
     setError("");
     try {
-      const requestedChallenge = await onRequestOtp();
+      const requestedChallenge = await onRequestOtp(otpMethod);
       setChallenge(requestedChallenge);
-      onNotify("Verification code sent by SMS.");
+      onNotify(
+        requestedChallenge.demoCode
+          ? `Local demo OTP for ${otpMethod} is ready.`
+          : `Verification code sent by ${otpMethod}.`,
+      );
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -209,8 +216,9 @@ export function TransferPage({
               <div>
                 <h2 id="otp-heading">One-time passcode (OTP)</h2>
                 <p>
-                  We’ll text a six-digit verification code to your registered
-                  phone
+                  {challenge?.demoCode
+                    ? `Local demo OTP (${otpMethod.toUpperCase()}): ${challenge.demoCode}. No message is sent.`
+                    : "Choose SMS or Email. Local demo mode displays the code without sending a message."}
                 </p>
               </div>
               <Button
@@ -223,15 +231,58 @@ export function TransferPage({
                   "Sending..."
                 ) : (
                   <>
-                    <Smartphone size={14} aria-hidden="true" />{" "}
-                    {otpSent ? "Resend OTP" : "Send OTP"}
+                    {otpMethod === "sms" ? (
+                      <Smartphone size={14} aria-hidden="true" />
+                    ) : (
+                      <Mail size={14} aria-hidden="true" />
+                    )}{" "}
+                    {otpSent
+                      ? `Resend ${otpMethod.toUpperCase()} OTP`
+                      : `Send ${otpMethod.toUpperCase()} OTP`}
                   </>
                 )}
               </Button>
             </div>
+            <fieldset
+              className="otp-method-options"
+              disabled={isRequestingOtp || isSubmitting}
+            >
+              <legend className="field-label">Send code via</legend>
+              <label className="otp-method-choice">
+                <input
+                  type="radio"
+                  name="otp-method"
+                  value="sms"
+                  checked={otpMethod === "sms"}
+                  onChange={() => {
+                    setOtpMethod("sms");
+                    setChallenge(null);
+                    setOtp("");
+                  }}
+                />
+                <Smartphone size={14} aria-hidden="true" />
+                SMS
+              </label>
+              <label className="otp-method-choice">
+                <input
+                  type="radio"
+                  name="otp-method"
+                  value="email"
+                  checked={otpMethod === "email"}
+                  onChange={() => {
+                    setOtpMethod("email");
+                    setChallenge(null);
+                    setOtp("");
+                  }}
+                />
+                <Mail size={14} aria-hidden="true" />
+                Email
+              </label>
+            </fieldset>
             <p className="otp-delivery-info">
-              <Smartphone size={14} aria-hidden="true" /> SMS verification is
-              sent to the phone number on your account.
+              {challenge?.demoCode
+                ? "No SMS or email is sent in local demo mode."
+                : `The selected method is ${otpMethod.toUpperCase()}.`}
             </p>
             <FormField label="Enter OTP" htmlFor="transfer-otp">
               <TextInput

@@ -32,6 +32,7 @@ export type AccountSnapshot = {
 export type TransferReceipt = {
   snapshot: AccountSnapshot;
   confirmation: string;
+  phoneNumber?: string;
 };
 
 export type SessionApi = {

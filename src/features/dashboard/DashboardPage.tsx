@@ -6,9 +6,11 @@ import { IconButton } from "../../components/ui/IconButton";
 import { AccountSummary } from "./AccountSummary";
 import { BeneficiarySummary } from "./BeneficiarySummary";
 import { RecentActivity } from "./RecentActivity";
+import { formatSignedInAt } from "../../domain/format";
 
 type DashboardPageProps = {
   displayName: string;
+  signedInAt: number | null;
   accountNumber: string;
   accountType: string;
   balance: number;
@@ -22,6 +24,7 @@ type DashboardPageProps = {
 
 export function DashboardPage({
   displayName,
+  signedInAt,
   accountNumber,
   accountType,
   balance,
@@ -37,7 +40,11 @@ export function DashboardPage({
       <div className="page-heading dashboard-heading">
         <div>
           <h1>Good morning, {firstName}</h1>
-          <p>Last signed in on 04 Dec 2026, 08:42 GMT</p>
+          <p>
+            {signedInAt === null
+              ? "Last sign-in time unavailable."
+              : `Last signed in on ${formatSignedInAt(signedInAt)}`}
+          </p>
         </div>
         <Button onClick={() => onNavigate("transfer")}>
           <Send size={14} aria-hidden="true" /> Transfer funds

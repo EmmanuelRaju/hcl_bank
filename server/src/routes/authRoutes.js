@@ -4,13 +4,13 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { HttpError } from "../errors.js";
+import { normalizePhone } from "../phone.js";
 import {
   hashSessionToken,
   SESSION_IDLE_TIMEOUT_MS,
   SESSION_COOKIE_NAME,
 } from "../middleware/requireSession.js";
 
-const PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
 const ACCOUNT_TYPES = ["Everyday Current Account", "Easy Access Savings"];
 
 const registerSchema = z.object({
@@ -45,18 +45,6 @@ function parseBody(schema, body) {
   return parsed.data;
 }
 
-function normalizePhone(phone) {
-  let normalized = phone.replace(/[\s()-]/g, "");
-  if (normalized.startsWith("00")) normalized = `+${normalized.slice(2)}`;
-  if (!PHONE_PATTERN.test(normalized)) {
-    throw new HttpError(
-      400,
-      "Enter a valid phone number in international format, such as +447700900412.",
-    );
-  }
-  return normalized;
-}
-
 function setSessionCookie(res, token, expiresAt, secure) {
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
@@ -67,7 +55,7 @@ function setSessionCookie(res, token, expiresAt, secure) {
   });
 }
 
-function publicSession(user, expiresAt, idleTimeoutMs) {
+function publicSession(user, expiresAt, idleTimeoutMs, signedInAt) {
   return {
     customerId: user.customer_id,
     displayName: user.display_name,
@@ -75,6 +63,7 @@ function publicSession(user, expiresAt, idleTimeoutMs) {
     phone: user.phone_e164,
     expiresAt,
     idleTimeoutMs,
+    signedInAt,
   };
 }
 
@@ -199,15 +188,19 @@ export function createAuthRouter({
 
     const token = randomBytes(32).toString("base64url");
     const tokenHash = hashSessionToken(token);
-    const expiresAt = Date.now() + sessionDurationMs;
+    const signedInAt = Date.now();
+    const createdAt = new Date(signedInAt).toISOString();
+    const expiresAt = signedInAt + sessionDurationMs;
     db.prepare(
       `
       INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
       VALUES (?, ?, ?, ?)
     `,
-    ).run(tokenHash, user.id, new Date().toISOString(), expiresAt);
+    ).run(tokenHash, user.id, createdAt, expiresAt);
     setSessionCookie(res, token, expiresAt, secureCookies);
-    res.json({ session: publicSession(user, expiresAt, sessionDurationMs) });
+    res.json({
+      session: publicSession(user, expiresAt, sessionDurationMs, signedInAt),
+    });
   });
 
   router.get("/auth/session", requireAuth, (req, res) => {
@@ -219,6 +212,7 @@ export function createAuthRouter({
         phone: req.auth.phone,
         expiresAt: req.auth.expiresAt,
         idleTimeoutMs: req.auth.idleTimeoutMs,
+        signedInAt: req.auth.signedInAt,
       },
     });
   });

@@ -3,6 +3,8 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { HttpError } from "../errors.js";
+import { normalizePhone } from "../phone.js";
+import { LOCAL_OTP_RECIPIENT } from "../services/localVerify.js";
 
 const OTP_DURATION_MS = 5 * 60 * 1000;
 const DAILY_TRANSFER_LIMIT_PAISE = 1_000_000;
@@ -21,6 +23,11 @@ const transferSchema = z.object({
   }),
   challengeId: z.string().uuid(),
   otp: z.string().regex(/^\d{6}$/),
+});
+
+const otpRequestSchema = z.object({
+  method: z.enum(["sms", "email"]).optional(),
+  phoneNumber: z.string().trim().min(8).max(30).optional(),
 });
 
 function parseBody(schema, body) {
@@ -117,6 +124,10 @@ function toPaise(amount) {
   return paise;
 }
 
+function isUniqueConstraint(error) {
+  return error?.code === "SQLITE_CONSTRAINT_UNIQUE";
+}
+
 function formatMoney(amount) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -127,7 +138,7 @@ function formatMoney(amount) {
 export function createBankingRouter({
   db,
   requireAuth,
-  twilioVerify,
+  otpVerify,
   now = Date.now,
 }) {
   const router = Router();
@@ -224,8 +235,13 @@ export function createBankingRouter({
   });
 
   router.post("/transfers/otp", requireAuth, otpLimiter, async (req, res) => {
-    if (req.body?.method !== undefined && req.body.method !== "sms") {
-      throw new HttpError(400, "Only SMS verification is currently supported.");
+    const input = parseBody(otpRequestSchema, req.body ?? {});
+    const method = input.method ?? "sms";
+    if (method === "email" && !otpVerify.demoCode) {
+      throw new HttpError(
+        400,
+        "Email OTP is available only in local demo mode.",
+      );
     }
     const user = db
       .prepare(
@@ -234,14 +250,30 @@ export function createBankingRouter({
     `,
       )
       .get(req.auth.userId);
-    if (!user?.phone_e164) {
+    const requestedPhone = input.phoneNumber
+      ? normalizePhone(input.phoneNumber)
+      : null;
+    if (
+      user?.phone_e164 &&
+      requestedPhone &&
+      requestedPhone !== user.phone_e164
+    ) {
+      throw new HttpError(
+        400,
+        "OTP can only be sent to the phone number registered on your account.",
+      );
+    }
+    const phoneNumber = user?.phone_e164 ?? requestedPhone;
+    const challengePhone =
+      phoneNumber ?? (otpVerify.demoCode ? LOCAL_OTP_RECIPIENT : null);
+    if (!challengePhone) {
       throw new HttpError(
         409,
-        "Add a valid phone number to your account before requesting an OTP.",
+        "Add a phone number to your account before requesting an SMS OTP.",
       );
     }
 
-    const providerSid = await twilioVerify.send(user.phone_e164);
+    const providerSid = await otpVerify.send(challengePhone, method);
     const challengeId = randomUUID();
     const expiresAt = now() + OTP_DURATION_MS;
     db.prepare(
@@ -257,13 +289,18 @@ export function createBankingRouter({
     ).run(
       challengeId,
       req.auth.userId,
-      user.phone_e164,
+      challengePhone,
       providerSid,
       new Date(now()).toISOString(),
       expiresAt,
     );
 
-    res.status(201).json({ challengeId, expiresAt, method: "sms" });
+    res.status(201).json({
+      challengeId,
+      expiresAt,
+      method,
+      ...(otpVerify.demoCode ? { demoCode: otpVerify.demoCode } : {}),
+    });
   });
 
   router.post("/transfers", requireAuth, transferLimiter, async (req, res) => {
@@ -301,7 +338,7 @@ export function createBankingRouter({
       throw new HttpError(400, "That passcode is incorrect or expired.");
     }
 
-    const approved = await twilioVerify.check(challenge.phone_e164, otp);
+    const approved = await otpVerify.check(challenge.phone_e164, otp);
     if (!approved)
       throw new HttpError(400, "That passcode is incorrect or expired.");
 
@@ -328,6 +365,33 @@ export function createBankingRouter({
         currentChallenge.expires_at <= timestamp
       ) {
         throw new HttpError(400, "That passcode is incorrect or expired.");
+      }
+
+      if (!otpVerify.demoCode) {
+        const currentPhone = db
+          .prepare("SELECT phone_e164 FROM users WHERE id = ?")
+          .get(req.auth.userId).phone_e164;
+        if (currentPhone && currentPhone !== challenge.phone_e164) {
+          throw new HttpError(
+            409,
+            "The registered phone number changed. Request a new passcode.",
+          );
+        }
+        if (!currentPhone) {
+          try {
+            db.prepare(
+              "UPDATE users SET phone_e164 = ? WHERE id = ? AND phone_e164 IS NULL",
+            ).run(challenge.phone_e164, req.auth.userId);
+          } catch (error) {
+            if (isUniqueConstraint(error)) {
+              throw new HttpError(
+                409,
+                "That phone number is already registered to another account.",
+              );
+            }
+            throw error;
+          }
+        }
       }
 
       const spentToday = db
@@ -392,6 +456,7 @@ export function createBankingRouter({
     res.json({
       snapshot: getSnapshot(db, account.id),
       confirmation: `${formatMoney(amountPaise / 100)} sent to ${beneficiary.name}`,
+      ...(otpVerify.demoCode ? {} : { phoneNumber: challenge.phone_e164 }),
     });
   });
 

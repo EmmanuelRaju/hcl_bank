@@ -124,7 +124,7 @@ export async function seedDemoAccount(
       customerId,
       "Priya Nair",
       phoneNumber,
-      "priya@example.invalid",
+      "priya@example.com",
       passwordHash,
       "Everyday Current Account",
       now,

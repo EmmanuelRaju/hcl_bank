@@ -279,6 +279,13 @@ export default function DemoApp() {
     otp: string,
   ) => {
     const receipt = await bankingApi.completeTransfer(draft, challengeId, otp);
+    if (receipt.phoneNumber) {
+      setSession((currentSession) =>
+        currentSession
+          ? { ...currentSession, phone: receipt.phoneNumber ?? null }
+          : currentSession,
+      );
+    }
     setSnapshot(receipt.snapshot);
     setLastTransfer(receipt.confirmation);
     setScreen("dashboard");
@@ -372,6 +379,7 @@ export default function DemoApp() {
           {screen === "dashboard" && (
             <DashboardPage
               displayName={session?.displayName ?? "My Bank customer"}
+              signedInAt={session?.signedInAt ?? null}
               accountNumber={accountNumber}
               accountType={accountType}
               balance={balance}
@@ -417,7 +425,7 @@ export default function DemoApp() {
               selectedBeneficiary={selectedBeneficiary}
               onSelectBeneficiary={setSelectedBeneficiary}
               onComplete={completeTransfer}
-              onRequestOtp={() => bankingApi.requestOtp()}
+              onRequestOtp={(method) => bankingApi.requestOtp(method)}
               onNotify={notify}
               onCancel={() => navigate("dashboard")}
               onManageBeneficiaries={() => navigate("beneficiaries")}

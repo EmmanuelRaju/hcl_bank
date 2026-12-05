@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db/database.js";
 import { seedDemoAccount } from "./db/seed.js";
-import { createTwilioVerify } from "./services/twilioVerify.js";
+import { createOtpVerify } from "./services/otpVerify.js";
 
 config();
 
@@ -35,7 +35,7 @@ if (process.env.NODE_ENV !== "production") {
 
 const app = createApp({
   db: database,
-  twilioVerify: createTwilioVerify(),
+  otpVerify: createOtpVerify(),
   sessionDurationMs,
 });
 const server = app.listen(port, host, () => {

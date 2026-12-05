@@ -2,6 +2,7 @@ import type { Beneficiary, TransferDraft } from "../domain/types";
 import type {
   AccountSnapshot,
   DemoCredentials,
+  OtpMethod,
   TransferReceipt,
 } from "./types";
 
@@ -12,6 +13,7 @@ type SessionResponse = {
   phone: string | null;
   expiresAt: number;
   idleTimeoutMs: number;
+  signedInAt: number;
 };
 
 export type RegistrationInput = {
@@ -32,7 +34,8 @@ export type AuthSession = SessionResponse;
 export type ApiOtpChallenge = {
   challengeId: string;
   expiresAt: number;
-  method: "sms";
+  method: OtpMethod;
+  demoCode?: string;
 };
 
 export class ApiError extends Error {
@@ -146,10 +149,10 @@ export const bankingApi = {
     });
   },
 
-  requestOtp(): Promise<ApiOtpChallenge> {
+  requestOtp(method: OtpMethod): Promise<ApiOtpChallenge> {
     return request("/api/transfers/otp", {
       method: "POST",
-      body: jsonBody({ method: "sms" }),
+      body: jsonBody({ method }),
     });
   },
 

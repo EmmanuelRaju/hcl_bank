@@ -32,6 +32,17 @@ const dateToIso = (value: string): string | null => {
 export const formatMoney = (value: number): string =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
 
+export const formatSignedInAt = (timestamp: number): string =>
+  `${new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(timestamp))} IST`;
+
 export type TransactionFilters = {
   query: string;
   type: string;

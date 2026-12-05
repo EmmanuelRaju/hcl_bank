@@ -12,7 +12,7 @@ type TestUser = {
   password: string;
   displayName: string;
   email: string;
-  phone: string;
+  phone: string | null;
 };
 
 type TestAccount = {
@@ -33,8 +33,10 @@ let apiState: {
     phone: string | null;
     expiresAt: number;
     idleTimeoutMs: number;
+    signedInAt: number;
   } | null;
   challengeId: string | null;
+  otpMethodsSent: string[];
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -118,6 +120,7 @@ async function mockApiFetch(
       phone: user.phone,
       expiresAt: Date.now() + 120 * 1000,
       idleTimeoutMs: 120 * 1000,
+      signedInAt: Date.now(),
     };
     return jsonResponse({ session: apiState.session });
   }
@@ -175,12 +178,15 @@ async function mockApiFetch(
     return jsonResponse(account);
   }
   if (pathname === "/api/transfers/otp" && method === "POST") {
+    const otpMethod = typeof body.method === "string" ? body.method : "sms";
+    apiState.otpMethodsSent.push(otpMethod);
     apiState.challengeId = "00000000-0000-4000-8000-000000000001";
     return jsonResponse(
       {
         challengeId: apiState.challengeId,
         expiresAt: Date.now() + 5 * 60 * 1000,
-        method: "sms",
+        method: otpMethod,
+        demoCode: "123456",
       },
       201,
     );
@@ -249,6 +255,7 @@ beforeEach(() => {
     },
     session: null,
     challengeId: null,
+    otpMethodsSent: [],
   };
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -489,7 +496,8 @@ describe("My Bank application flow", () => {
       "Send a one-time passcode",
     );
 
-    await user.click(screen.getByRole("button", { name: "Send OTP" }));
+    await user.click(screen.getByRole("button", { name: "Send SMS OTP" }));
+    expect(apiState.otpMethodsSent).toEqual(["sms"]);
     await user.type(screen.getByLabelText("Enter OTP"), "000000");
     await user.click(screen.getByRole("button", { name: "Confirm transfer" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -505,6 +513,33 @@ describe("My Bank application flow", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("₹12,230.50")).toBeInTheDocument();
     expect(screen.getByText("₹250.00 sent to Aarav Mehta")).toBeInTheDocument();
+  });
+
+  it("sends a local OTP by the selected email method without asking for a phone number", async () => {
+    apiState.users["MB-402918"].phone = null;
+    const user = userEvent.setup();
+    render(<App />);
+    await signIn(user);
+    await user.click(screen.getByRole("button", { name: "Fund Transfer" }));
+    expect(screen.getByRole("radio", { name: "SMS" })).toBeChecked();
+    expect(screen.queryByLabelText("Mobile number")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Email" }));
+    await user.click(screen.getByRole("button", { name: "Send EMAIL OTP" }));
+
+    expect(
+      await screen.findByText(
+        "Local demo OTP (EMAIL): 123456. No message is sent.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile number")).not.toBeInTheDocument();
+    expect(apiState.otpMethodsSent).toEqual(["email"]);
+
+    await user.type(screen.getByLabelText("Enter OTP"), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm transfer" }));
+    expect(
+      await screen.findByRole("heading", { name: "Good morning, Priya" }),
+    ).toBeInTheDocument();
+    expect(apiState.users["MB-402918"].phone).toBeNull();
   });
 
   it("resets demo data after sign out", async () => {

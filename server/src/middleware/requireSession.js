@@ -23,7 +23,7 @@ export function requireSession(
     const session = db
       .prepare(
         `
-      SELECT sessions.user_id, sessions.expires_at, users.customer_id, users.display_name, users.email, users.phone_e164
+      SELECT sessions.user_id, sessions.created_at, sessions.expires_at, users.customer_id, users.display_name, users.email, users.phone_e164
       FROM sessions
       JOIN users ON users.id = sessions.user_id
       WHERE sessions.token_hash = ?
@@ -61,6 +61,7 @@ export function requireSession(
       displayName: session.display_name,
       email: session.email,
       phone: session.phone_e164,
+      signedInAt: Date.parse(session.created_at),
       expiresAt,
       idleTimeoutMs,
       tokenHash,
