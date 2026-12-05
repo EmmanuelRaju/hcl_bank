@@ -16,6 +16,8 @@ import { Button } from "../ui/Button";
 
 type AppShellProps = {
   screen: Screen;
+  displayName: string;
+  customerId: string;
   onNavigate: (screen: Screen) => void;
   onSignOut: () => void;
   onHelp: () => void;
@@ -29,8 +31,22 @@ const navigation: { screen: Screen; label: string; icon: typeof Landmark }[] = [
   { screen: "beneficiaries", label: "Beneficiaries", icon: UsersRound },
 ];
 
-export function AppShell({ screen, onNavigate, onSignOut, onHelp, children }: AppShellProps) {
+export function AppShell({
+  screen,
+  displayName,
+  customerId,
+  onNavigate,
+  onSignOut,
+  onHelp,
+  children,
+}: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
   const navigate = (nextScreen: Screen) => {
     onNavigate(nextScreen);
     setMenuOpen(false);
@@ -38,10 +54,16 @@ export function AppShell({ screen, onNavigate, onSignOut, onHelp, children }: Ap
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <button className="brand-button" onClick={() => navigate("dashboard")} aria-label="My Bank home">
+          <button
+            className="brand-button"
+            onClick={() => navigate("dashboard")}
+            aria-label="My Bank home"
+          >
             <Brand compact />
           </button>
           <Button
@@ -54,7 +76,11 @@ export function AppShell({ screen, onNavigate, onSignOut, onHelp, children }: Ap
           >
             {menuOpen ? <X size={19} /> : <Menu size={19} />}
           </Button>
-          <nav id="main-navigation" className={`main-nav${menuOpen ? " nav-open" : ""}`} aria-label="Main navigation">
+          <nav
+            id="main-navigation"
+            className={`main-nav${menuOpen ? " nav-open" : ""}`}
+            aria-label="Main navigation"
+          >
             {navigation.map(({ screen: destination, label, icon: Icon }) => (
               <Button
                 key={destination}
@@ -69,20 +95,37 @@ export function AppShell({ screen, onNavigate, onSignOut, onHelp, children }: Ap
             ))}
           </nav>
           <div className="profile-menu">
-            <Avatar initials="PN" />
-            <div className="profile-label"><strong>Priya Nair</strong><span>MB-402918</span></div>
+            <Avatar initials={initials} />
+            <div className="profile-label">
+              <strong>{displayName}</strong>
+              <span>{customerId}</span>
+            </div>
             <span className="topbar-divider" aria-hidden="true" />
-            <Button variant="ghost" className="signout-button" onClick={onSignOut}>
-              <LogOut size={14} aria-hidden="true" /><span>Sign out</span>
+            <Button
+              variant="ghost"
+              className="signout-button"
+              onClick={onSignOut}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>Sign out</span>
             </Button>
           </div>
         </div>
       </header>
-      <main className="page-container" id="main-content">{children}</main>
+      <main className="page-container" id="main-content">
+        {children}
+      </main>
       <footer className="app-footer">
         <span>© 2026 My Bank UK Ltd.</span>
-        <span><span className="footer-shield" aria-hidden="true">●</span> Protected demo environment</span>
-        <button type="button" onClick={onHelp}>Help</button>
+        <span>
+          <span className="footer-shield" aria-hidden="true">
+            ●
+          </span>{" "}
+          Protected demo environment
+        </span>
+        <button type="button" onClick={onHelp}>
+          Help
+        </button>
       </footer>
     </div>
   );

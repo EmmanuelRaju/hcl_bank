@@ -23,6 +23,8 @@ export type DemoOtpChallenge = {
 
 export type AccountSnapshot = {
   balance: number;
+  accountNumber: string;
+  accountType: string;
   transactions: Transaction[];
   beneficiaries: Beneficiary[];
 };

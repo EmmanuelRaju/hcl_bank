@@ -6,47 +6,72 @@ Component-based React + TypeScript frontend based on `Frontend_High_Level_Design
 
 ```powershell
 npm install
+npm install --prefix server
+Copy-Item server\.env.example server\.env
+# Configure the Twilio Verify values and DEMO_PHONE_NUMBER in server\.env.
+npm run dev:server
+```
+
+In a second terminal:
+
+```powershell
 npm run dev
+```
+
+To run checks:
+
+```powershell
+npm run test:server
 npm run lint
 npm test
 npm run test:coverage
 npm run build
 ```
 
-Prettier is configured to format CSS, JavaScript, JSX, TypeScript, and TSX files on save in VS Code. Use `npm run format` to format the source files manually.
+Tailwind CSS v4 is integrated with Vite alongside the existing stylesheet, without enabling Tailwind's global reset. Prettier formats CSS, JavaScript, JSX, TypeScript, and TSX on save in VS Code; use `npm run format` to format source files manually.
 
-The development server enables the clearly marked sample-data experience. Use the prefilled demo credentials; the demo OTP is `123456`. Balances and transfers display in INR and only modify in-memory sample data.
+The development server proxies `/api` requests to the Express API at `http://127.0.0.1:3001`. The API persists data in `server/data/mybank.sqlite` and seeds a demo user in development. Use Customer ID `MB-402918` and password `DemoOnly123`; set `DEMO_PHONE_NUMBER` to an SMS-capable number in E.164 format before using transfers. New registrations receive a generated Customer ID and must choose a password with at least 12 characters.
+
+After one minute without pointer, keyboard, touch, or scroll activity, the browser opens a warning modal with a 60-second countdown. Activity or selecting **Stay signed in** closes the warning and renews the session. If the countdown finishes, the API session is ended and the app navigates to `/session-timeout`, where the user can return to sign-in. The server session lasts two minutes by default so it remains valid throughout the warning; set `SESSION_IDLE_TIMEOUT_SECONDS` to change the shared limit (minimum: `120`). While active, throttled heartbeats slide the expiry of the HTTP-only session cookie and SQLite token record.
+
+Twilio Verify sends transfer codes by SMS. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_VERIFY_SERVICE_SID` in `server/.env`; credentials are never sent to or bundled with the frontend. OTP delivery returns a setup error until these values are configured. Real SMS may incur provider charges.
+
+### API routes
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/heartbeat`, `DELETE /api/auth/logout`
+- `GET /api/account`, `GET /api/account/snapshot`, `GET /api/transactions`
+- `GET /api/beneficiaries`, `POST /api/beneficiaries`, `PUT /api/beneficiaries/:id`, `DELETE /api/beneficiaries/:id`
+- `POST /api/transfers/otp`, `POST /api/transfers`
+- `GET /api/health`
+
+The API uses SQLite-backed accounts and idle-expiring sessions, hashed passwords, HTTP-only SameSite cookies, rate limits, and Twilio Verify for OTP checks. This remains a demo implementation, not a production banking system; never use real customer data or real funds.
 
 ## Architecture
 
-- `src/app`: application composition and demo state.
+- `src/app`: application composition and API-backed demo state.
 - `src/features`: authentication, account, dashboard, transfer, and beneficiary pages.
 - `src/components/ui`: shared accessible controls, dialogs, tables, feedback, and error boundary.
 - `src/components/layout`: navigation, brand, and account identity components.
 - `src/domain`: sample data, currency/date formatting, and client-side transfer validation.
-- `src/services/types.ts`: session and banking API contracts for replacing the mock adapter.
-- `src/services/mockSessionService.ts`: demo sign-in and 15-minute in-memory sessions.
-- `src/services/mockBankingService.ts`: session-guarded account, beneficiary, OTP, and transfer operations.
-- `src/services/publicDemoFeedService.ts`: fetches a public placeholder feed and caches only that public response in tab session storage.
-- `src/features/dashboard/PublicDemoFeed.tsx`: displays the external sample feed with loading, error, and retry states.
+- `src/services/types.ts`: shared account, session, and transfer types.
+- `src/services/mockSessionService.ts` and `src/services/mockBankingService.ts`: in-memory test doubles.
+- `src/services/httpApi.ts`: same-origin API client used by the development app.
+- `server/src`: separate Express API, SQLite persistence, session auth, and Twilio Verify integration.
 - `src/styles/tokens.css`: blue color, typography, focus, and surface tokens.
 
-Vitest enforces 100% statements, branches, functions, and lines for shared UI primitives, domain modules, and mock services. App-level login, beneficiary, and transfer workflows have integration tests; this is not a claim of 100% coverage across all feature-page rendering.
+Vitest tests shared UI primitives, domain modules, and test doubles. Frontend API-flow tests use a test fetch adapter; `npm run test:server` exercises the Express endpoints against in-memory SQLite.
 
 ## Security boundary
 
-This repository contains a frontend prototype, **not a production-ready banking system**. `MockSessionService` keeps an expiring demo session in JavaScript memory only; it does not issue or verify a JWT, and refresh/sign-out clears the session. `MockBankingService` simulates banking operations in memory, including a fixed, visible OTP that is never delivered. The demo credentials and OTP are public test values, not secrets.
+This repository contains a demo banking prototype, **not a production-ready banking system**. The API uses bcrypt password hashes, opaque SQLite-backed HTTP-only sessions, and Twilio Verify for SMS challenges. The seeded demo credentials are public test values. Email addresses are collected but not verified, and transfer records do not move real funds.
 
-The dashboard makes a GET request to `https://jsonplaceholder.typicode.com/posts?_limit=3` for unrelated public placeholder posts. No account data or credentials are sent to that service. The response is visible in the browser Network panel and is cached under `sessionStorage` → `mybank:demo:public-feed` for inspection in the Application panel. This feed is only for demonstrating external API integration; it is not banking or financial advice.
-
-The production build fails closed with a configuration notice; do not remove that gate until the approved backend is connected.
+The production frontend build still fails closed with a configuration notice. Do not remove that gate or connect real customer data until an approved production backend and security review are complete.
 
 Before any real customer use, implement and independently review:
 
-- server-side authentication, authorization, session expiry, and CSRF protection;
-- server-issued and server-validated OTP with rate limits, expiry, and audit trails;
-- atomic transfer execution, balance checks, idempotency, fraud controls, and reconciliation;
-- an API adapter using an approved origin and server-managed `HttpOnly`, `Secure`, `SameSite` cookies (never store credentials or tokens in browser storage);
-- production CSP and transport/security headers at the hosting layer, privacy notices, consent records, logging/monitoring, and data-retention controls.
+- production-grade identity checks, session revocation/rotation, CSRF defenses, and distributed rate limiting;
+- verified contact details, audited consent retention, audit trails, fraud controls, idempotency, and reconciliation;
+- regulated payment infrastructure and provider-approved OTP delivery;
+- production CSP, transport/security headers, privacy notices, and data-retention controls.
 
-The Vite dev and preview servers add basic security headers for local verification. Their configuration is not a substitute for production hosting, API, or banking security controls. Do not connect real banking data to a public mock API or put a JWT signing secret in this frontend.
+The local Vite server proxies API requests for development only. Its configuration and the Express demo API are not substitutes for production hosting, API, or banking security controls. Do not connect real banking data or put provider secrets in frontend code.

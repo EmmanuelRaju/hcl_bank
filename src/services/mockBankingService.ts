@@ -27,16 +27,28 @@ type ActiveChallenge = DemoOtpChallenge & {
 function initialSnapshot(): AccountSnapshot {
   return {
     balance: initialBalance,
-    transactions: initialTransactions.map((transaction) => ({ ...transaction })),
-    beneficiaries: initialBeneficiaries.map((beneficiary) => ({ ...beneficiary })),
+    accountNumber: "4021 8840 1923",
+    accountType: "Everyday Current Account",
+    transactions: initialTransactions.map((transaction) => ({
+      ...transaction,
+    })),
+    beneficiaries: initialBeneficiaries.map((beneficiary) => ({
+      ...beneficiary,
+    })),
   };
 }
 
 function copySnapshot(snapshot: AccountSnapshot): AccountSnapshot {
   return {
     balance: snapshot.balance,
-    transactions: snapshot.transactions.map((transaction) => ({ ...transaction })),
-    beneficiaries: snapshot.beneficiaries.map((beneficiary) => ({ ...beneficiary })),
+    accountNumber: snapshot.accountNumber,
+    accountType: snapshot.accountType,
+    transactions: snapshot.transactions.map((transaction) => ({
+      ...transaction,
+    })),
+    beneficiaries: snapshot.beneficiaries.map((beneficiary) => ({
+      ...beneficiary,
+    })),
   };
 }
 
@@ -63,7 +75,9 @@ export class MockBankingService implements MockBankingApi {
     return copySnapshot(this.snapshot);
   }
 
-  async addBeneficiary(value: Omit<Beneficiary, "id">): Promise<AccountSnapshot> {
+  async addBeneficiary(
+    value: Omit<Beneficiary, "id">,
+  ): Promise<AccountSnapshot> {
     this.requireSession();
     const name = value.name.trim();
     const account = value.account.trim();
@@ -71,10 +85,11 @@ export class MockBankingService implements MockBankingApi {
       throw new Error("Enter a valid beneficiary name and account number.");
     }
 
-    const nextId = this.snapshot.beneficiaries.reduce(
-      (maxId, beneficiary) => Math.max(maxId, beneficiary.id),
-      0,
-    ) + 1;
+    const nextId =
+      this.snapshot.beneficiaries.reduce(
+        (maxId, beneficiary) => Math.max(maxId, beneficiary.id),
+        0,
+      ) + 1;
     this.snapshot.beneficiaries.push({
       id: nextId,
       name,
@@ -86,7 +101,9 @@ export class MockBankingService implements MockBankingApi {
 
   async updateBeneficiary(value: Beneficiary): Promise<AccountSnapshot> {
     this.requireSession();
-    const index = this.snapshot.beneficiaries.findIndex((beneficiary) => beneficiary.id === value.id);
+    const index = this.snapshot.beneficiaries.findIndex(
+      (beneficiary) => beneficiary.id === value.id,
+    );
     if (index < 0) throw new Error("That beneficiary could not be found.");
 
     const name = value.name.trim();
@@ -106,7 +123,9 @@ export class MockBankingService implements MockBankingApi {
 
   async removeBeneficiary(id: number): Promise<AccountSnapshot> {
     this.requireSession();
-    const remaining = this.snapshot.beneficiaries.filter((beneficiary) => beneficiary.id !== id);
+    const remaining = this.snapshot.beneficiaries.filter(
+      (beneficiary) => beneficiary.id !== id,
+    );
     if (remaining.length === this.snapshot.beneficiaries.length) {
       throw new Error("That beneficiary could not be found.");
     }
@@ -142,10 +161,10 @@ export class MockBankingService implements MockBankingApi {
     const session = this.requireSession();
     const challenge = this.activeChallenge;
     if (
-      challenge === null
-      || challenge.challengeId !== challengeId
-      || challenge.sessionGeneration !== session.generation
-      || challenge.expiresAt <= this.now()
+      challenge === null ||
+      challenge.challengeId !== challengeId ||
+      challenge.sessionGeneration !== session.generation ||
+      challenge.expiresAt <= this.now()
     ) {
       this.activeChallenge = null;
       throw new Error("That passcode is incorrect or expired.");
@@ -162,6 +181,8 @@ export class MockBankingService implements MockBankingApi {
       otpSent: true,
     });
     if (validationError) throw new Error(validationError);
+    if (otp !== challenge.code)
+      throw new Error("That passcode is incorrect or expired.");
 
     const recipient = this.snapshot.beneficiaries.find(
       (beneficiary) => beneficiary.id === draft.beneficiaryId,
@@ -194,7 +215,8 @@ export class MockBankingService implements MockBankingApi {
 
   private requireSession() {
     const session = this.sessions.getCurrentSession();
-    if (session === null) throw new Error("Your demo session expired. Please sign in again.");
+    if (session === null)
+      throw new Error("Your demo session expired. Please sign in again.");
     return session;
   }
 }

@@ -61,7 +61,7 @@ export function LoginPage({
           <FormField
             label="Customer ID"
             htmlFor="customer-id"
-            hint="Demo account · Sign-in is handled by a local mock session service."
+            hint="Demo account · Sign-in is handled by the My Bank API."
           >
             <TextInput
               id="customer-id"

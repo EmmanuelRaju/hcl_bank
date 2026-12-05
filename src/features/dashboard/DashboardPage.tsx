@@ -1,16 +1,16 @@
-import {
-  Send,
-  X,
-} from "lucide-react";
+import { Send, X } from "lucide-react";
 import type { Beneficiary, Screen, Transaction } from "../../domain/types";
 import { Button } from "../../components/ui/Button";
 import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
 import { IconButton } from "../../components/ui/IconButton";
-import {AccountSummary} from "./AccountSummary";
-import {BeneficiarySummary} from "./BeneficiarySummary";
-import {RecentActivity} from "./RecentActivity";
+import { AccountSummary } from "./AccountSummary";
+import { BeneficiarySummary } from "./BeneficiarySummary";
+import { RecentActivity } from "./RecentActivity";
 
 type DashboardPageProps = {
+  displayName: string;
+  accountNumber: string;
+  accountType: string;
   balance: number;
   transactions: Transaction[];
   beneficiaries: Beneficiary[];
@@ -21,6 +21,9 @@ type DashboardPageProps = {
 };
 
 export function DashboardPage({
+  displayName,
+  accountNumber,
+  accountType,
   balance,
   transactions,
   beneficiaries,
@@ -28,37 +31,52 @@ export function DashboardPage({
   onDismissTransfer,
   onNavigate,
 }: DashboardPageProps) {
+  const firstName = displayName.trim().split(/\s+/)[0] || "Customer";
   return (
     <>
       <div className="page-heading dashboard-heading">
         <div>
-          <h1>Good morning, Priya</h1>
+          <h1>Good morning, {firstName}</h1>
           <p>Last signed in on 04 Dec 2026, 08:42 GMT</p>
         </div>
-        <Button onClick={() => onNavigate("transfer")}><Send size={14} aria-hidden="true" /> Transfer funds</Button>
+        <Button onClick={() => onNavigate("transfer")}>
+          <Send size={14} aria-hidden="true" /> Transfer funds
+        </Button>
       </div>
       {lastTransfer && (
         <div className="success-banner" role="status">
           <span aria-hidden="true">✓</span>
-          <span><strong>Transfer successful.</strong> {lastTransfer}</span>
-          <IconButton label="Dismiss transfer notice" onClick={onDismissTransfer}><X size={16} /></IconButton>
+          <span>
+            <strong>Transfer successful.</strong> {lastTransfer}
+          </span>
+          <IconButton
+            label="Dismiss transfer notice"
+            onClick={onDismissTransfer}
+          >
+            <X size={16} />
+          </IconButton>
         </div>
       )}
       <section className="account-overview" aria-label="Account overview">
         <ErrorBoundary title="Account summary unavailable">
-          <AccountSummary balance={balance} onNavigate={onNavigate} />
+          <AccountSummary
+            balance={balance}
+            accountNumber={accountNumber}
+            accountType={accountType}
+            displayName={displayName}
+            onNavigate={onNavigate}
+          />
         </ErrorBoundary>
       </section>
       <ErrorBoundary title="Recent activity unavailable">
         <RecentActivity transactions={transactions} onNavigate={onNavigate} />
       </ErrorBoundary>
       <ErrorBoundary title="Beneficiary summary unavailable">
-        <BeneficiarySummary beneficiaries={beneficiaries} onNavigate={onNavigate} />
+        <BeneficiarySummary
+          beneficiaries={beneficiaries}
+          onNavigate={onNavigate}
+        />
       </ErrorBoundary>
     </>
   );
 }
-
-
-
-

@@ -1,3 +1,10 @@
 node_modules/
 dist/
 *.tsbuildinfo
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+server/data/*.sqlite*

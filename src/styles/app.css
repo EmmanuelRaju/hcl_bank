@@ -1,3 +1,5 @@
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
 @import "./tokens.css";
 
 * {
@@ -18,9 +20,7 @@ input:disabled {
 }
 
 .auth-page {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(330px, 42%) 1fr;
+  @apply min-h-screen grid grid-cols-1;
   background: var(--canvas);
 }
 .auth-aside {
@@ -142,6 +142,16 @@ input:disabled {
 }
 .auth-card-brand {
   margin-bottom: 23px;
+}
+.session-timeout-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  place-items: center;
+  color: var(--rust);
+  background: var(--color-brand-50);
+  border-radius: 50%;
 }
 .auth-card h2 {
   margin: 0 0 5px;
@@ -752,94 +762,6 @@ input:disabled {
     Arial,
     sans-serif;
 }
-.public-demo-feed {
-  margin-top: 25px;
-  padding: 21px;
-}
-.public-demo-feed-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.public-demo-feed-header h2 {
-  margin: 0 0 4px;
-  font:
-    700 18px/1.35 "Segoe UI",
-    Arial,
-    sans-serif;
-}
-.public-demo-feed-header p,
-.public-demo-feed-storage {
-  margin: 0;
-  color: var(--muted-dark);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.public-demo-feed-header a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-brand-700);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.public-demo-feed-header a:hover {
-  text-decoration: underline;
-}
-.public-demo-feed-storage {
-  margin-top: 12px;
-  color: var(--muted);
-}
-.public-demo-feed-storage code {
-  color: var(--color-brand-800);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.public-demo-feed-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 15px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.public-demo-feed-list li {
-  min-width: 0;
-  padding: 14px;
-  background: var(--color-brand-50);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.public-demo-feed-list strong {
-  display: block;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.public-demo-feed-list p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 7px 0 0;
-  color: var(--muted-dark);
-  font-size: 13px;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-.public-demo-feed-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-}
-.public-demo-feed-error p {
-  margin: 0;
-  color: var(--color-danger-600);
-  font-size: 13px;
-}
 .products-section,
 .activity-section {
   margin-top: 26px;
@@ -1274,7 +1196,7 @@ input:disabled {
   justify-content: space-between;
   gap: 10px;
 }
-.otp-heading h3 {
+.otp-heading h2 {
   margin: 0 0 3px;
   font:
     600 15px "Segoe UI",
@@ -1286,35 +1208,13 @@ input:disabled {
   color: var(--muted-dark);
   font-size: 9px;
 }
-.otp-methods {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 11px 0 10px;
-}
-.otp-methods label {
+.otp-delivery-info {
   display: flex;
-  min-height: 33px;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px;
+  gap: 7px;
+  margin: 11px 0 10px;
   color: var(--muted-dark);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 9px;
-  cursor: pointer;
-}
-.otp-methods label.method-active {
-  border-color: var(--rust);
-  box-shadow: 0 0 0 1px var(--rust);
-}
-.otp-methods input {
-  margin: 0;
-  accent-color: var(--rust);
-}
-.otp-methods svg {
-  color: var(--muted-dark);
+  font-size: 10px;
 }
 .otp-panel .field {
   margin-bottom: 0;
@@ -1326,18 +1226,6 @@ input:disabled {
   width: 145px !important;
   letter-spacing: 2px;
   font-family: Consolas, monospace !important;
-}
-.demo-otp-note {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 9px;
-  color: var(--muted-dark);
-  font-size: 9px;
-}
-.demo-otp-note strong {
-  color: var(--rust);
-  font-family: Consolas, monospace;
 }
 .form-actions {
   display: flex;
@@ -1593,6 +1481,19 @@ input:disabled {
   gap: 9px;
   margin-top: 18px;
 }
+.idle-session-copy {
+  color: var(--muted-dark);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.idle-session-countdown {
+  margin: 16px 0;
+  color: var(--rust);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
 .delete-copy {
   color: var(--muted-dark);
   font-size: 12px;
@@ -1834,9 +1735,6 @@ input:disabled {
   .account-summary-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .public-demo-feed-list {
-    grid-template-columns: 1fr;
-  }
   .products-section,
   .activity-section {
     margin-top: 23px;
@@ -2004,12 +1902,6 @@ input:disabled {
   .account-summary-meta {
     gap: 13px 10px;
   }
-  .public-demo-feed {
-    padding: 17px;
-  }
-  .public-demo-feed-header {
-    flex-direction: column;
-  }
 }
 
 body {
@@ -2078,7 +1970,11 @@ body {
   font-size: max(13px, 0.8125em) !important;
 }
 
-.account-number-row { display: inline-flex; align-items: center; gap: 6px; }
+.account-number-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .kyc-badge {
   display: inline-flex;
   align-items: center;
