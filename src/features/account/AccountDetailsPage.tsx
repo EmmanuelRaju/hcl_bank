@@ -1,10 +1,11 @@
-import { Search, Send, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Search, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Screen, Transaction } from "../../domain/types";
 import { filterTransactions, formatMoney } from "../../domain/format";
 import { Avatar } from "../../components/layout/Avatar";
 import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
 import { Card } from "../../components/ui/Card";
 import { Select } from "../../components/ui/Select";
 import { TextInput } from "../../components/ui/TextInput";
@@ -26,6 +27,7 @@ function Detail({ label, value, mono = false }: { label: string; value: ReactNod
 }
 
 export function AccountDetailsPage({ balance, transactions, onNavigate }: AccountDetailsPageProps) {
+  const [showAccountNumber, setShowAccountNumber] = useState(false);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All (CR / DR)");
   const [fromDate, setFromDate] = useState("2026-11-18");
@@ -51,7 +53,7 @@ export function AccountDetailsPage({ balance, transactions, onNavigate }: Accoun
           <div className="detail-balance"><span>Available balance</span><strong>{formatMoney(balance)}</strong></div>
         </div>
         <div className="account-meta">
-          <Detail label="Account number" value="•••• •••• 1923" mono />
+          <Detail label="Account number" mono value={<span className="account-number-row">{showAccountNumber ? "4021 8840 1923" : "•••• •••• 1923"}<IconButton label={showAccountNumber ? "Hide account number" : "Show account number"} aria-pressed={showAccountNumber} onClick={() => setShowAccountNumber((shown) => !shown)}>{showAccountNumber ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}</IconButton></span>} />
           <Detail label="Account type" value="Everyday Current Account" />
           <Detail label="Account creation date" value="14 Mar 2021" />
           <Detail label="Email ID" value="priya.nair@mybank.co.uk" />

@@ -408,3 +408,5 @@ body { font-size: 16px; line-height: 1.55; }
 .app-shell :is(.profile-label strong, .beneficiary-summary-card strong, .detail-item > strong, .from-account strong, .summary-line strong, .summary-balance strong) {
   font-size: max(13px, .8125em) !important;
 }
+
+.account-number-row { display: inline-flex; align-items: center; gap: 6px; }
