@@ -36,6 +36,8 @@ export type TransferReceipt = {
 
 export type SessionApi = {
   signIn(credentials: DemoCredentials): Promise<DemoSession>;
+  /** Asks the backend (or storage) for an existing session, e.g. after a page refresh. */
+  restoreSession(): Promise<DemoSession | null>;
   getCurrentSession(): DemoSession | null;
   endSession(): void;
 };

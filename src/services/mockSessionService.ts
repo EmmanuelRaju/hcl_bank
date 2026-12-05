@@ -73,6 +73,9 @@ export class MockSessionService implements SessionApi {
     this.writeStored(this.session);
     return { ...this.session };
   }
+  async restoreSession(): Promise<DemoSession | null> {
+    return this.getCurrentSession();
+  }
   getCurrentSession(): DemoSession | null {
     if (this.session === null) return null;
     if (this.session.expiresAt <= this.now()) {

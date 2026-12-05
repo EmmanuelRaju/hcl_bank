@@ -22,6 +22,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
+  const pressedBackdropRef = useRef(false);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -62,7 +63,20 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, []);
 
   return (
-    <div className="modal-backdrop">
+    // Clicking the backdrop (outside the dialog) closes it. Both the press and the release must land
+    // on the backdrop, so dragging a text selection out of the dialog doesn't close it by accident.
+    // Keyboard users already have Escape and the close button, so the backdrop needs no key handler.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        pressedBackdropRef.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedBackdropRef.current && event.target === event.currentTarget) closeRef.current();
+        pressedBackdropRef.current = false;
+      }}
+    >
       <section
         ref={dialogRef}
         className="modal"

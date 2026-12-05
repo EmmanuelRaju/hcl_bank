@@ -17,9 +17,8 @@ import { SessionTimeoutPage } from "../features/auth/SessionTimeoutPage";
 import { BeneficiariesPage } from "../features/beneficiaries/BeneficiariesPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { TransferPage } from "../features/transfer/TransferPage";
-import { ApiError, authApi, bankingApi } from "../services/httpApi";
-import type { AccountSnapshot, DemoCredentials } from "../services/types";
-import type { AuthSession } from "../services/httpApi";
+import { mockBankingService, mockSessionService } from "../services/mockServices";
+import type { AccountSnapshot, DemoCredentials, DemoSession } from "../services/types";
 
 type AppScreen = "login" | "register" | "sessionTimeout" | Screen;
 const SESSION_TIMEOUT_PATH = "/session-timeout";
@@ -30,11 +29,8 @@ function isAuthScreen(screen: AppScreen): screen is "login" | "register" {
 }
 
 export default function DemoApp() {
-  const [screen, setScreen] = useState<AppScreen>(() =>
-    window.location.pathname === SESSION_TIMEOUT_PATH
-      ? "sessionTimeout"
-      : "login",
-  );
+  const [session, setSession] = useState<DemoSession | null>(() => mockSessionService.getCurrentSession());
+  const [screen, setScreen] = useState<AppScreen>(() => (session ? readSavedScreen() : "login"));
   const [balance, setBalance] = useState(0);
   const [accountNumber, setAccountNumber] = useState("");
   const [accountType, setAccountType] = useState("");
@@ -124,45 +120,19 @@ export default function DemoApp() {
     setScreen(destination);
   }, []);
 
-  const signOut = useCallback(
-    async (message = "", timedOut = false) => {
-      if (isSigningOut.current) return;
-      isSigningOut.current = true;
-      let signOutError: unknown;
-      try {
-        await authApi.endSession();
-      } catch (error) {
-        signOutError = error;
-      }
-      setSession(null);
-      setScreen(timedOut ? "sessionTimeout" : "login");
-      window.history.replaceState(
-        null,
-        "",
-        timedOut ? SESSION_TIMEOUT_PATH : "/",
-      );
-      setShowIdleWarning(false);
-      setBalance(0);
-      setAccountNumber("");
-      setAccountType("");
-      setTransactions([]);
-      setBeneficiaries([]);
-      setSelectedBeneficiary(1);
-      setLastTransfer("");
-      if (signOutError) {
-        notify(
-          signOutError instanceof Error
-            ? signOutError.message
-            : "Sign-out could not be completed.",
-        );
-      } else if (message && !timedOut) {
-        notify(message);
-      } else {
-        setToast("");
-      }
-    },
-    [notify],
-  );
+  const signOut = useCallback((message = "") => {
+    mockSessionService.endSession();
+    mockBankingService.reset();
+    saveScreen(null);
+    setSession(null);
+    setScreen("login");
+    setBalance(0);
+    setTransactions([]);
+    setBeneficiaries([]);
+    setSelectedBeneficiary(1);
+    setLastTransfer("");
+    setToast(message);
+  }, []);
 
   useEffect(() => {
     if (session === null) return undefined;
@@ -175,89 +145,23 @@ export default function DemoApp() {
       250,
       Math.min(15 * 1000, Math.floor(session.idleTimeoutMs / 3)),
     );
-    const clearWarningTicker = () => {
-      if (warningTicker !== null) {
-        window.clearInterval(warningTicker);
-        warningTicker = null;
-      }
-    };
-    const startWarningCountdown = () => {
-      setShowIdleWarning(true);
-      setIdleSecondsRemaining(Math.ceil(SESSION_WARNING_DURATION_MS / 1000));
-      const deadline = Date.now() + SESSION_WARNING_DURATION_MS;
-      warningTicker = window.setInterval(() => {
-        const secondsRemaining = Math.ceil((deadline - Date.now()) / 1000);
-        if (secondsRemaining <= 0) {
-          clearWarningTicker();
-          void signOut("", true);
-          return;
-        }
-        setIdleSecondsRemaining(secondsRemaining);
-      }, 1000);
-    };
-    const resetIdleTimer = () => {
-      window.clearTimeout(idleTimer);
-      clearWarningTicker();
-      setShowIdleWarning(false);
-      setIdleSecondsRemaining(Math.ceil(SESSION_WARNING_DURATION_MS / 1000));
-      idleTimer = window.setTimeout(
-        startWarningCountdown,
-        Math.max(0, session.idleTimeoutMs - SESSION_WARNING_DURATION_MS),
-      );
-    };
-    const handleActivity = () => {
-      const now = Date.now();
-      if (now - lastActivityAt < 1000) return;
-      lastActivityAt = now;
-      resetIdleTimer();
-      if (heartbeatInFlight || now - lastHeartbeatAt < heartbeatIntervalMs) {
-        return;
-      }
-
-      lastHeartbeatAt = now;
-      heartbeatInFlight = true;
-      void authApi
-        .keepAlive()
-        .catch((error: unknown) => {
-          if (error instanceof ApiError && error.status === 401) {
-            void signOut("Your session expired. Please sign in again.", true);
-            return;
-          }
-          notify(
-            error instanceof Error
-              ? `Your session could not be renewed: ${error.message}`
-              : "Your session could not be renewed.",
-          );
-        })
-        .finally(() => {
-          heartbeatInFlight = false;
-        });
-    };
-    recordActivityRef.current = handleActivity;
-    const activityEvents = [
-      "pointerdown",
-      "pointermove",
-      "keydown",
-      "touchstart",
-      "scroll",
-      "wheel",
-    ] as const;
-    resetIdleTimer();
-    activityEvents.forEach((eventName) =>
-      window.addEventListener(eventName, handleActivity, { passive: true }),
-    );
-    return () => {
-      window.clearTimeout(idleTimer);
-      clearWarningTicker();
-      recordActivityRef.current = () => {};
-      activityEvents.forEach((eventName) =>
-        window.removeEventListener(eventName, handleActivity),
-      );
-    };
-  }, [session, signOut, notify]);
+    return () => window.clearTimeout(timer);
+  }, [session, signOut]);
+  // A session restored from sessionStorage after a refresh needs its account data reloaded.
+  const restoredSession = useRef(session !== null);
+  useEffect(() => {
+    if (!restoredSession.current) return;
+    restoredSession.current = false;
+    mockBankingService.getSnapshot()
+      .then(setSnapshot)
+      .catch(() => signOut("Your demo session expired. Please sign in again."));
+  }, [setSnapshot, signOut]);
+  useEffect(() => {
+    if (!isAuthScreen(screen)) saveScreen(screen);
+  }, [screen]);
 
   const signIn = async (credentials: DemoCredentials) => {
-    const signedInSession = await authApi.signIn(credentials);
+    const signedInSession = await mockSessionService.signIn(credentials);
     try {
       const snapshot = await bankingApi.getSnapshot();
       isSigningOut.current = false;
@@ -265,7 +169,7 @@ export default function DemoApp() {
       setSession(signedInSession);
       setScreen("dashboard");
     } catch (error) {
-      await authApi.endSession();
+      mockSessionService.endSession();
       throw error;
     }
   };
@@ -309,16 +213,6 @@ export default function DemoApp() {
     }
     notify(`${deleted.name} removed from demo beneficiaries.`);
   };
-
-  if (isCheckingSession) {
-    return (
-      <div className="auth-page">
-        <main className="auth-main" role="status">
-          Checking your secure session...
-        </main>
-      </div>
-    );
-  }
 
   if (isAuthScreen(screen)) {
     return (

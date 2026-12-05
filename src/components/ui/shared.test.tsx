@@ -190,6 +190,26 @@ describe("Modal", () => {
     expect(dialog).toBeInTheDocument();
   });
 
+  it("closes when the backdrop is clicked but not when clicking or dragging out of the dialog", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Modal title="Confirm" onClose={onClose}><button type="button">Continue</button></Modal>);
+    const dialog = screen.getByRole("dialog");
+    const backdrop = dialog.parentElement!;
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Press inside the dialog, release on the backdrop (e.g. selecting text): stays open.
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(backdrop);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("does not attempt to restore focus to a non-HTML active element", () => {
     const activeSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     vi.spyOn(document, "activeElement", "get").mockReturnValue(activeSvg);

@@ -59,6 +59,7 @@ describe("MockSessionService", () => {
       expect(stored).not.toContain(DEMO_CREDENTIALS.password);
       const afterRefresh = new MockSessionService(() => 2_000, storage);
       expect(afterRefresh.getCurrentSession()).toEqual(session);
+      await expect(afterRefresh.restoreSession()).resolves.toEqual(session);
       const next = await afterRefresh.signIn(DEMO_CREDENTIALS);
       expect(next.generation).toBe(session.generation + 1);
     });

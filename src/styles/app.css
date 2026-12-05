@@ -1993,11 +1993,7 @@ body {
   font-size: max(13px, 0.8125em) !important;
 }
 
-.account-number-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+.account-number-row { display: inline-flex; align-items: center; gap: 6px; }
 .kyc-badge {
   display: inline-flex;
   align-items: center;
