@@ -1,0 +1,89 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #172554;
+
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f7faff;
+  --color-neutral-100: #edf2f8;
+  --color-neutral-200: #dce5ef;
+  --color-neutral-500: #68778b;
+  --color-neutral-700: #405168;
+  --color-neutral-900: #172335;
+  --color-danger-600: #b42318;
+  --color-success-700: #087661;
+
+  --ink: var(--color-neutral-900);
+  --muted: var(--color-neutral-500);
+  --muted-dark: var(--color-neutral-700);
+  --rust: var(--color-brand-700);
+  --rust-dark: var(--color-brand-800);
+  --rust-soft: var(--color-brand-50);
+  --rust-pale: var(--color-brand-50);
+  --line: var(--color-brand-200);
+  --line-light: var(--color-neutral-200);
+  --teal: var(--color-brand-700);
+  --teal-soft: var(--color-brand-100);
+  --surface: var(--color-neutral-0);
+  --canvas: var(--color-neutral-50);
+  --shadow: 0 18px 50px rgba(23, 55, 102, 0.12);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
+
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--canvas);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  color: var(--color-neutral-0);
+  background: var(--color-brand-800);
+  border-radius: 6px;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}

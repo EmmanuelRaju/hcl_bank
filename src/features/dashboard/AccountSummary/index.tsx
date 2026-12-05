@@ -1,0 +1,57 @@
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Wallet,
+} from "lucide-react";
+import { useState } from "react";
+import type { Screen } from "../../../domain/types";
+import { formatMoney } from "../../../domain/format";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { IconButton } from "../../../components/ui/IconButton";
+
+
+export function AccountSummary({ balance, onNavigate }: { balance: number; onNavigate: (screen: Screen) => void }) {
+  const [showBalance, setShowBalance] = useState(true);
+
+  return (
+    <Card className="account-summary-card">
+      <div className="account-summary-heading">
+        <div className="account-summary-brand">
+          <span className="account-summary-icon"><Wallet size={22} aria-hidden="true" /></span>
+          <div>
+            <span className="account-summary-label">My Bank · Account overview</span>
+            <h2>Everyday Current Account</h2>
+          </div>
+        </div>
+        <span className="account-status">Active</span>
+      </div>
+
+      <div className="account-summary-main">
+        <div>
+          <span className="account-balance-label">Available balance</span>
+          <div className="account-balance-value">
+            <strong>{showBalance ? formatMoney(balance) : "₹ ••••••"}</strong>
+            <IconButton
+              className="balance-visibility"
+              label={showBalance ? "Hide balance" : "Show balance"}
+              onClick={() => setShowBalance((visible) => !visible)}
+            >
+              {showBalance ? <Eye size={19} /> : <EyeOff size={19} />}
+            </IconButton>
+          </div>
+        </div>
+        <Button className="account-details-action" onClick={() => onNavigate("account")}>
+          View account details <ArrowRight size={15} aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="account-summary-meta">
+        <div><span>Account holder</span><strong>Priya Nair</strong></div>
+        <div><span>Account number</span><strong>•••• •••• 1923</strong></div>
+        <div><span>Currency</span><strong>INR · Indian Rupee</strong></div>
+      </div>
+    </Card>
+  );
+}
