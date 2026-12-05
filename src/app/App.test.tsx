@@ -546,6 +546,14 @@ describe("My Bank application flow", () => {
     ).toBeInTheDocument();
     expect(apiState.snapshotRequests).toBe(snapshotRequestsBeforeTransfer + 1);
     expect(screen.getByText("₹250.00 sent to Aarav Mehta")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Fund Transfer" }));
+    expect(screen.getAllByText("₹12,230.50")).toHaveLength(2);
+    expect(
+      within(
+        screen.getByRole("complementary", { name: "Transfer summary" }),
+      ).getByText("Available balance"),
+    ).toBeInTheDocument();
   });
 
   it("sends a local OTP by the selected email method without asking for a phone number", async () => {

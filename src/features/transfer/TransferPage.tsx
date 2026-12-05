@@ -340,10 +340,8 @@ export function TransferPage({
           />
           <SummaryLine label="Transfer fee" value="₹0.00 (Internal)" />
           <div className="summary-balance">
-            <span>Remaining balance</span>
-            <strong>
-              {formatMoney(Math.max(0, balance - (Number(amount) || 0)))}
-            </strong>
+            <span>Available balance</span>
+            <strong>{formatMoney(balance)}</strong>
           </div>
           <div className="secure-note">
             <ShieldCheck size={15} aria-hidden="true" />

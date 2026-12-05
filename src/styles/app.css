@@ -866,6 +866,7 @@ input:disabled {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(23, 35, 53, 0.1);
 }
 .data-table {
   width: 100%;
@@ -933,6 +934,7 @@ input:disabled {
 
 .account-details-card {
   padding: 19px 20px 17px;
+  box-shadow: 0 8px 20px rgba(23, 35, 53, 0.1);
 }
 .account-identity {
   display: flex;
@@ -1138,6 +1140,7 @@ input:disabled {
 }
 .transfer-form {
   padding: 19px 20px 18px;
+  box-shadow: 0 8px 20px rgba(23, 35, 53, 0.1);
 }
 .transfer-form > .field {
   margin-top: 15px;
@@ -1302,6 +1305,7 @@ input:disabled {
 }
 .transfer-summary {
   padding: 19px 19px 16px;
+  box-shadow: 0 8px 20px rgba(23, 35, 53, 0.1);
 }
 .transfer-summary > p {
   margin: 3px 0 13px;
