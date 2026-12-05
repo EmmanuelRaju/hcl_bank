@@ -106,9 +106,17 @@ export async function seedDemoAccount(
   } = {},
 ) {
   const existingUser = db
-    .prepare("SELECT id FROM users WHERE customer_id = ?")
+    .prepare("SELECT id, display_name FROM users WHERE customer_id = ?")
     .get(customerId);
-  if (existingUser) return;
+  if (existingUser) {
+    if (existingUser.display_name === "Priya Nair") {
+      db.prepare("UPDATE users SET display_name = ? WHERE id = ?").run(
+        "Srinivas Vasari",
+        existingUser.id,
+      );
+    }
+    return;
+  }
 
   const userId = randomUUID();
   const passwordHash = await bcrypt.hash(password, 12);

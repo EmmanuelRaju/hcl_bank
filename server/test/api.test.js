@@ -50,6 +50,21 @@ afterEach(() => {
   }
 });
 
+test("renames the existing demo account when seeding an older database", async (t) => {
+  const { db } = await createFixture(t);
+  db.prepare("UPDATE users SET display_name = ? WHERE customer_id = ?").run(
+    "Priya Nair",
+    "MB-402918",
+  );
+
+  await seedDemoAccount(db, { phoneNumber: "+447700900412" });
+
+  const user = db
+    .prepare("SELECT display_name FROM users WHERE customer_id = ?")
+    .get("MB-402918");
+  assert.equal(user.display_name, "Srinivas Vasari");
+});
+
 test("health, authentication, and account data require a server session", async (t) => {
   const { agent } = await createFixture(t);
   const health = await agent.get("/api/health");
