@@ -117,15 +117,6 @@ export function AppShell({
       </main>
       <footer className="app-footer">
         <span>© 2026 My Bank UK Ltd.</span>
-        <span>
-          <span className="footer-shield" aria-hidden="true">
-            ●
-          </span>{" "}
-          Protected demo environment
-        </span>
-        <button type="button" onClick={onHelp}>
-          Help
-        </button>
       </footer>
     </div>
   );
