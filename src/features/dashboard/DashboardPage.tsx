@@ -10,6 +10,7 @@ import { formatSignedInAt } from "../../domain/format";
 
 type DashboardPageProps = {
   displayName: string;
+  greeting: string;
   signedInAt: number | null;
   accountNumber: string;
   accountType: string;
@@ -24,6 +25,7 @@ type DashboardPageProps = {
 
 export function DashboardPage({
   displayName,
+  greeting,
   signedInAt,
   accountNumber,
   accountType,
@@ -39,7 +41,9 @@ export function DashboardPage({
     <>
       <div className="page-heading dashboard-heading">
         <div>
-          <h1>Good morning, {firstName}</h1>
+          <h1>
+            {greeting}, {firstName}
+          </h1>
           <p>
             {signedInAt === null
               ? "Last sign-in time unavailable."

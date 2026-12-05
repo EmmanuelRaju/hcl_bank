@@ -18,6 +18,7 @@ import { BeneficiariesPage } from "../features/beneficiaries/BeneficiariesPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { TransferPage } from "../features/transfer/TransferPage";
 import { ApiError, authApi, bankingApi } from "../services/httpApi";
+import { getTimeBasedGreeting } from "../domain/format";
 import type { AccountSnapshot, DemoCredentials } from "../services/types";
 import type { AuthSession } from "../services/httpApi";
 
@@ -41,6 +42,7 @@ export default function DemoApp() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [dashboardGreeting, setDashboardGreeting] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState(1);
   const [lastTransfer, setLastTransfer] = useState("");
@@ -101,6 +103,7 @@ export default function DemoApp() {
         if (!active) return;
         setSession(currentSession);
         setSnapshot(snapshot);
+        setDashboardGreeting(getTimeBasedGreeting(Date.now()));
         setScreen("dashboard");
       } catch (error) {
         if (active) {
@@ -121,6 +124,9 @@ export default function DemoApp() {
   }, [notify, setSnapshot]);
 
   const navigate = useCallback((destination: Screen) => {
+    if (destination === "dashboard") {
+      setDashboardGreeting(getTimeBasedGreeting(Date.now()));
+    }
     setScreen(destination);
   }, []);
 
@@ -235,12 +241,12 @@ export default function DemoApp() {
     };
     recordActivityRef.current = handleActivity;
     const activityEvents = [
-      "pointerdown",
-      "pointermove",
-      "keydown",
-      "touchstart",
-      "scroll",
-      "wheel",
+      // "pointerdown",
+      // "pointermove",
+      // "keydown",
+      // "touchstart",
+      // "scroll",
+      // "wheel",
     ] as const;
     resetIdleTimer();
     activityEvents.forEach((eventName) =>
@@ -263,6 +269,7 @@ export default function DemoApp() {
       isSigningOut.current = false;
       setSnapshot(snapshot);
       setSession(signedInSession);
+      setDashboardGreeting(getTimeBasedGreeting(Date.now()));
       setScreen("dashboard");
     } catch (error) {
       await authApi.endSession();
@@ -288,6 +295,7 @@ export default function DemoApp() {
     }
     setSnapshot(receipt.snapshot);
     setLastTransfer(receipt.confirmation);
+    setDashboardGreeting(getTimeBasedGreeting(Date.now()));
     setScreen("dashboard");
     try {
       setSnapshot(await bankingApi.getSnapshot());
@@ -391,6 +399,7 @@ export default function DemoApp() {
           {screen === "dashboard" && (
             <DashboardPage
               displayName={session?.displayName ?? "My Bank customer"}
+              greeting={dashboardGreeting}
               signedInAt={session?.signedInAt ?? null}
               accountNumber={accountNumber}
               accountType={accountType}

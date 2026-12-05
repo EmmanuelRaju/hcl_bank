@@ -19,7 +19,7 @@ export function AccountSummary({
   displayName: string;
   onNavigate: (screen: Screen) => void;
 }) {
-  const [showBalance, setShowBalance] = useState(true);
+  const [showBalance, setShowBalance] = useState(false);
   const [showAccountNumber, setShowAccountNumber] = useState(false);
 
   return (
@@ -83,7 +83,7 @@ export function AccountSummary({
               }
               onClick={() => setShowAccountNumber((visible) => !visible)}
             >
-              {showAccountNumber ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showAccountNumber ? <Eye size={16} /> : <EyeOff size={16} />}
             </IconButton>
           </div>
         </div>

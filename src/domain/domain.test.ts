@@ -4,7 +4,12 @@ import {
   initialBeneficiaries,
   initialTransactions,
 } from "./demoData";
-import { filterTransactions, formatMoney, formatSignedInAt } from "./format";
+import {
+  filterTransactions,
+  formatMoney,
+  formatSignedInAt,
+  getTimeBasedGreeting,
+} from "./format";
 import { validateTransfer } from "./transfer";
 import type { Transaction } from "./types";
 
@@ -19,6 +24,23 @@ describe("formatSignedInAt", () => {
   it("formats the sign-in timestamp in IST across a UTC date boundary", () => {
     expect(formatSignedInAt(Date.parse("2026-12-03T20:00:00.000Z"))).toBe(
       "04 Dec 2026, 01:30 am IST",
+    );
+  });
+});
+
+describe("getTimeBasedGreeting", () => {
+  it("uses the time of day in IST", () => {
+    expect(getTimeBasedGreeting(Date.parse("2026-12-05T06:29:00.000Z"))).toBe(
+      "Good morning",
+    );
+    expect(getTimeBasedGreeting(Date.parse("2026-12-05T06:30:00.000Z"))).toBe(
+      "Good afternoon",
+    );
+    expect(getTimeBasedGreeting(Date.parse("2026-12-05T11:29:00.000Z"))).toBe(
+      "Good afternoon",
+    );
+    expect(getTimeBasedGreeting(Date.parse("2026-12-05T11:30:00.000Z"))).toBe(
+      "Good evening",
     );
   });
 });
