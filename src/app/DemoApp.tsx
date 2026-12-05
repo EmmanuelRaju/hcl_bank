@@ -4,7 +4,8 @@ import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { Toast } from "../components/ui/Toast";
 import { AccountDetailsPage } from "../features/account/AccountDetailsPage";
-import { AuthPage } from "../features/auth/AuthPage";
+import { LoginPage } from "../features/auth/LoginPage";
+import { RegisterPage } from "../features/auth/RegisterPage";
 import { BeneficiariesPage } from "../features/beneficiaries/BeneficiariesPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { TransferPage } from "../features/transfer/TransferPage";
@@ -123,13 +124,18 @@ export default function DemoApp() {
     return (
       <>
         <ErrorBoundary title="Sign-in screen unavailable">
-          <AuthPage
-            mode={screen}
-            onLogin={signIn}
-            onShowLogin={() => setScreen("login")}
-            onShowRegister={() => setScreen("register")}
-            onNotify={notify}
-          />
+          {screen === "login" ? (
+            <LoginPage
+              onLogin={signIn}
+              onShowRegister={() => setScreen("register")}
+              onNotify={notify}
+            />
+          ) : (
+            <RegisterPage
+              onShowLogin={() => setScreen("login")}
+              onNotify={notify}
+            />
+          )}
         </ErrorBoundary>
         {toast && <Toast message={toast} />}
       </>

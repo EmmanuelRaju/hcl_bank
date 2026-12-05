@@ -1,6 +1,6 @@
 import { ChevronDown, CircleHelp, LockKeyhole, Mail, Send, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { Beneficiary, TransferDraft } from "../../domain/types";
 import type { DemoOtpChallenge, OtpMethod } from "../../services/types";
 import { formatMoney } from "../../domain/format";
@@ -61,7 +61,7 @@ export function TransferPage({
     }
   };
 
-  const submitTransfer = async (event: FormEvent<HTMLFormElement>) => {
+  const submitTransfer = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationError = validateTransfer({
       beneficiaryId: selectedBeneficiary,

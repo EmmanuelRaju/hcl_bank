@@ -47,6 +47,20 @@ describe("My Bank application flow", () => {
     expect(screen.queryByRole("heading", { name: "Good morning, Priya" })).not.toBeInTheDocument();
   });
 
+  it("navigates between separate login and registration pages", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Register an account" }));
+
+    expect(screen.getByRole("heading", { name: "Create your My Bank account" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Full legal name")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Customer ID")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByRole("heading", { name: "Sign in to My Bank" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Customer ID")).toBeInTheDocument();
+  });
+
   it("navigates through account pages and adds a beneficiary", async () => {
     const user = userEvent.setup();
     render(<App />);

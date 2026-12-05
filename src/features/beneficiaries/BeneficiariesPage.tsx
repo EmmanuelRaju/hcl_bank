@@ -1,6 +1,6 @@
 import { Pencil, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { Beneficiary } from "../../domain/types";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -35,7 +35,7 @@ function BeneficiaryForm({
   const [account, setAccount] = useState(initialValue?.account ?? "");
   const [remarks, setRemarks] = useState(initialValue?.remarks ?? "");
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
     const trimmedAccount = account.trim();

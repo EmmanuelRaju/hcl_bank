@@ -13,6 +13,8 @@ npm run test:coverage
 npm run build
 ```
 
+Prettier is configured to format CSS, JavaScript, JSX, TypeScript, and TSX files on save in VS Code. Use `npm run format` to format the source files manually.
+
 The development server enables the clearly marked sample-data experience. Use the prefilled demo credentials; the demo OTP is `123456`. Balances and transfers display in INR and only modify in-memory sample data.
 
 ## Architecture
