@@ -13,17 +13,37 @@ import { mockBankingService, mockSessionService } from "../services/mockServices
 import type { AccountSnapshot, DemoCredentials, DemoSession } from "../services/types";
 
 type AppScreen = "login" | "register" | Screen;
+const SCREEN_STORAGE_KEY = "mybank:demo:screen";
+const APP_SCREENS: readonly Screen[] = ["dashboard", "account", "transfer", "beneficiaries"];
 
 function isAuthScreen(screen: AppScreen): screen is "login" | "register" {
   return screen === "login" || screen === "register";
 }
 
+function readSavedScreen(): Screen {
+  try {
+    const saved = sessionStorage.getItem(SCREEN_STORAGE_KEY);
+    return APP_SCREENS.find((screen) => screen === saved) ?? "dashboard";
+  } catch {
+    return "dashboard";
+  }
+}
+
+function saveScreen(screen: Screen | null) {
+  try {
+    if (screen === null) sessionStorage.removeItem(SCREEN_STORAGE_KEY);
+    else sessionStorage.setItem(SCREEN_STORAGE_KEY, screen);
+  } catch {
+    // Storage blocked: navigation still works, it just won't survive a refresh.
+  }
+}
+
 export default function DemoApp() {
-  const [screen, setScreen] = useState<AppScreen>("login");
+  const [session, setSession] = useState<DemoSession | null>(() => mockSessionService.getCurrentSession());
+  const [screen, setScreen] = useState<AppScreen>(() => (session ? readSavedScreen() : "login"));
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
-  const [session, setSession] = useState<DemoSession | null>(null);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState(1);
   const [lastTransfer, setLastTransfer] = useState("");
   const [toast, setToast] = useState("");
@@ -55,6 +75,7 @@ export default function DemoApp() {
   const signOut = useCallback((message = "") => {
     mockSessionService.endSession();
     mockBankingService.reset();
+    saveScreen(null);
     setSession(null);
     setScreen("login");
     setBalance(0);
@@ -73,6 +94,18 @@ export default function DemoApp() {
     );
     return () => window.clearTimeout(timer);
   }, [session, signOut]);
+  // A session restored from sessionStorage after a refresh needs its account data reloaded.
+  const restoredSession = useRef(session !== null);
+  useEffect(() => {
+    if (!restoredSession.current) return;
+    restoredSession.current = false;
+    mockBankingService.getSnapshot()
+      .then(setSnapshot)
+      .catch(() => signOut("Your demo session expired. Please sign in again."));
+  }, [setSnapshot, signOut]);
+  useEffect(() => {
+    if (!isAuthScreen(screen)) saveScreen(screen);
+  }, [screen]);
 
   const signIn = async (credentials: DemoCredentials) => {
     const signedInSession = await mockSessionService.signIn(credentials);
