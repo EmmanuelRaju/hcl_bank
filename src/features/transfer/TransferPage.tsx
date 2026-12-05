@@ -1,11 +1,4 @@
-import {
-  ChevronDown,
-  LockKeyhole,
-  Mail,
-  Send,
-  ShieldCheck,
-  Smartphone,
-} from "lucide-react";
+import { ChevronDown, Mail, Send, Smartphone } from "lucide-react";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import type { Beneficiary, TransferDraft } from "../../domain/types";
@@ -342,17 +335,6 @@ export function TransferPage({
           <div className="summary-balance">
             <span>Available balance</span>
             <strong>{formatMoney(balance)}</strong>
-          </div>
-          <div className="secure-note">
-            <ShieldCheck size={15} aria-hidden="true" />
-            <span>
-              Internal My Bank transfers arrive immediately once your OTP is
-              verified.
-            </span>
-          </div>
-          <div className="summary-demo">
-            <LockKeyhole size={13} aria-hidden="true" /> Demo transfer only · No
-            real funds move
           </div>
         </Card>
       </div>
