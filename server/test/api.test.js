@@ -214,6 +214,8 @@ test("Twilio OTP challenge must be approved before an atomic transfer", async (t
   assert.equal(completed.status, 200);
   assert.equal(completed.body.phoneNumber, "+447700900412");
   assert.equal(completed.body.snapshot.balance, 12230.5);
+  const refreshedSnapshot = await agent.get("/api/account/snapshot");
+  assert.equal(refreshedSnapshot.body.balance, 12230.5);
   assert.equal(
     completed.body.snapshot.transactions[0].remarks,
     "Transfer to Aarav Mehta — Utilities",

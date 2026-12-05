@@ -37,7 +37,6 @@ export function AppShell({
   customerId,
   onNavigate,
   onSignOut,
-  onHelp,
   children,
 }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);

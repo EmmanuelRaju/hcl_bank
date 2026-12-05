@@ -126,7 +126,7 @@ export const authApi = {
 
 export const bankingApi = {
   getSnapshot(): Promise<AccountSnapshot> {
-    return request("/api/account/snapshot");
+    return request("/api/account/snapshot", { cache: "no-store" });
   },
 
   addBeneficiary(value: Omit<Beneficiary, "id">): Promise<AccountSnapshot> {

@@ -37,6 +37,7 @@ let apiState: {
   } | null;
   challengeId: string | null;
   otpMethodsSent: string[];
+  snapshotRequests: number;
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -131,6 +132,7 @@ async function mockApiFetch(
   if (!apiState.session)
     return jsonResponse({ error: "Please sign in to continue." }, 401);
   if (pathname === "/api/account/snapshot" && method === "GET") {
+    apiState.snapshotRequests += 1;
     return jsonResponse(currentAccount());
   }
   if (pathname === "/api/beneficiaries" && method === "GET") {
@@ -256,6 +258,7 @@ beforeEach(() => {
     session: null,
     challengeId: null,
     otpMethodsSent: [],
+    snapshotRequests: 0,
   };
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -490,6 +493,7 @@ describe("My Bank application flow", () => {
     const user = userEvent.setup();
     render(<App />);
     await signIn(user);
+    const snapshotRequestsBeforeTransfer = apiState.snapshotRequests;
     await user.click(screen.getByRole("button", { name: "Fund Transfer" }));
     await user.click(screen.getByRole("button", { name: "Confirm transfer" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -511,7 +515,12 @@ describe("My Bank application flow", () => {
     expect(
       screen.getByRole("heading", { name: "Good morning, Priya" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("₹12,230.50")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Account overview" }),
+      ).getByText("₹12,230.50"),
+    ).toBeInTheDocument();
+    expect(apiState.snapshotRequests).toBe(snapshotRequestsBeforeTransfer + 1);
     expect(screen.getByText("₹250.00 sent to Aarav Mehta")).toBeInTheDocument();
   });
 

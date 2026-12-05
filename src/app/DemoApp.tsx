@@ -289,6 +289,18 @@ export default function DemoApp() {
     setSnapshot(receipt.snapshot);
     setLastTransfer(receipt.confirmation);
     setScreen("dashboard");
+    try {
+      setSnapshot(await bankingApi.getSnapshot());
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "The latest account balance could not be loaded.";
+      notify(
+        `Transfer completed, but the dashboard balance could not be refreshed. ${message}`,
+      );
+      return;
+    }
     notify(
       "Demo transfer complete. Your sample account balance has been updated.",
     );
