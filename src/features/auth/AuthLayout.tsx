@@ -7,7 +7,7 @@ type AuthLayoutProps = {
 
 export function AuthLayout({ registration, children }: AuthLayoutProps) {
   return (
-    <div className="auth-page">
+    <div className={`auth-page${registration ? " auth-page-register" : ""}`}>
       <a className="skip-link" href="#auth-content">
         Skip to {registration ? "registration" : "sign-in"} form
       </a>

@@ -23,6 +23,9 @@ input:disabled {
   grid-template-columns: minmax(330px, 42%) 1fr;
   background: var(--canvas);
 }
+.auth-page-register {
+  grid-template-columns: 1fr;
+}
 .auth-aside {
   position: relative;
   min-height: 100vh;
@@ -302,6 +305,26 @@ input:disabled {
   top: 4px;
   height: 31px;
   padding: 0 9px;
+}
+.phone-input {
+  display: flex;
+  min-width: 0;
+}
+.phone-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 7px 0 0 7px;
+  font-size: 12px;
+}
+.phone-input input {
+  flex: 1;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 .consent-box {
   display: flex;

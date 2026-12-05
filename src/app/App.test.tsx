@@ -79,12 +79,18 @@ describe("My Bank application flow", () => {
     );
 
     const registrationCard = screen.getByRole("region", {
-      name: "Create your My Bank account",
+      name: "Registration form",
     });
     expect(within(registrationCard).getByText("My Bank")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Create your My Bank account" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Create your My Bank account" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Demo registration only. No account is created until a secure backend is connected."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("I consent to My Bank processing my personal and account data for identity verification, fraud prevention, and personalised banking services in accordance with the Privacy Policy."),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Full legal name")).toBeInTheDocument();
     expect(screen.queryByLabelText("Customer ID")).not.toBeInTheDocument();
 
