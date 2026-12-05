@@ -1,0 +1,57 @@
+import type { Transaction } from "./types";
+
+const monthNumbers: Record<string, string> = {
+  jan: "01",
+  feb: "02",
+  mar: "03",
+  apr: "04",
+  may: "05",
+  jun: "06",
+  jul: "07",
+  aug: "08",
+  sep: "09",
+  oct: "10",
+  nov: "11",
+  dec: "12",
+};
+
+const dateToIso = (value: string): string | null => {
+  const parts = value.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+  if (!parts) return null;
+  const [, dayText, monthText, yearText] = parts;
+  const month = monthNumbers[monthText.toLowerCase()];
+  if (!month) return null;
+  const day = Number(dayText);
+  const year = Number(yearText);
+  const parsed = new Date(Date.UTC(year, Number(month) - 1, day));
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCDate() !== day) return null;
+  return `${yearText}-${month}-${dayText.padStart(2, "0")}`;
+};
+
+export const formatMoney = (value: number): string =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
+
+export type TransactionFilters = {
+  query: string;
+  type: string;
+  fromDate: string;
+  toDate: string;
+};
+
+export const filterTransactions = (
+  transactions: Transaction[],
+  filters: TransactionFilters,
+): Transaction[] => {
+  const query = filters.query.trim().toLowerCase();
+  return transactions.filter((transaction) => {
+    const matchesQuery = `${transaction.remarks} ${transaction.reference} ${transaction.date}`
+      .toLowerCase()
+      .includes(query);
+    const matchesType = filters.type === "All (CR / DR)" || transaction.type === filters.type;
+    const isoDate = dateToIso(transaction.date);
+    const matchesDate = isoDate !== null
+      && (!filters.fromDate || isoDate >= filters.fromDate)
+      && (!filters.toDate || isoDate <= filters.toDate);
+    return matchesQuery && matchesType && matchesDate;
+  });
+};
