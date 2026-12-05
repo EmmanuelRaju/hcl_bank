@@ -281,11 +281,15 @@ describe("My Bank application flow", () => {
         name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("₹12,480.50")).toBeInTheDocument();
 
     const accountOverview = screen.getByRole("region", {
       name: "Account overview",
     });
+    expect(within(accountOverview).getByText("₹ ••••••")).toBeInTheDocument();
+    await user.click(
+      within(accountOverview).getByRole("button", { name: "Show balance" }),
+    );
+    expect(within(accountOverview).getByText("₹12,480.50")).toBeInTheDocument();
     expect(
       within(accountOverview).getByText("•••• •••• 1923"),
     ).toBeInTheDocument();
@@ -572,11 +576,13 @@ describe("My Bank application flow", () => {
         name: /Good (morning|afternoon|evening), Srinivas/,
       }),
     ).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("region", { name: "Account overview" }),
-      ).getByText("₹12,230.50"),
-    ).toBeInTheDocument();
+    const accountOverview = screen.getByRole("region", {
+      name: "Account overview",
+    });
+    await user.click(
+      within(accountOverview).getByRole("button", { name: "Show balance" }),
+    );
+    expect(within(accountOverview).getByText("₹12,230.50")).toBeInTheDocument();
     expect(apiState.snapshotRequests).toBe(snapshotRequestsBeforeTransfer + 1);
     expect(screen.getByText("₹250.00 sent to Aarav Mehta")).toBeInTheDocument();
 

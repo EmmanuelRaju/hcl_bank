@@ -241,12 +241,12 @@ export default function DemoApp() {
     };
     recordActivityRef.current = handleActivity;
     const activityEvents = [
-      // "pointerdown",
-      // "pointermove",
-      // "keydown",
-      // "touchstart",
-      // "scroll",
-      // "wheel",
+      "pointerdown",
+      "pointermove",
+      "keydown",
+      "touchstart",
+      "scroll",
+      "wheel",
     ] as const;
     resetIdleTimer();
     activityEvents.forEach((eventName) =>
