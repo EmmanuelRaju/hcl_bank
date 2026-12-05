@@ -1,180 +1,167 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import { Mail } from "lucide-react";
 import { AuthLayout } from "./AuthLayout";
 import { Brand } from "../../components/layout/Brand";
 import { Button } from "../../components/ui/Button";
 import { FormField } from "../../components/ui/FormField";
 import { Select } from "../../components/ui/Select";
 import { TextInput } from "../../components/ui/TextInput";
-
-const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type RegistrationValues = {
-  fullName: string;
-  phone: string;
-  email: string;
-  accountType: string;
-};
-
-type RegistrationErrors = Record<keyof RegistrationValues, string>;
-
-function validateRegistration(values: RegistrationValues): RegistrationErrors {
-  return {
-    fullName: values.fullName.trim() ? "" : "Enter your full legal name.",
-    phone: /^\d{10}$/.test(values.phone)
-      ? ""
-      : "Enter a valid 10-digit phone number.",
-    email: emailFormat.test(values.email.trim())
-      ? ""
-      : "Enter a valid email address.",
-    accountType: values.accountType.trim() ? "" : "Select an account type.",
-  };
-}
+import type {
+  RegistrationInput,
+  RegistrationResult,
+} from "../../services/httpApi";
 
 type RegisterPageProps = {
+  onRegister: (input: RegistrationInput) => Promise<RegistrationResult>;
   onShowLogin: () => void;
   onNotify: (message: string) => void;
 };
 
-export function RegisterPage({ onShowLogin, onNotify }: RegisterPageProps) {
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [accountType, setAccountType] = useState("Everyday Current Account");
-  const [isEmailValid, setIsEmailValid] = useState(false);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({
-    fullName: "",
-    phone: "",
-    email: "",
-    accountType: "",
-  });
+export function RegisterPage({
+  onRegister,
+  onShowLogin,
+  onNotify,
+}: RegisterPageProps) {
+  const [registrationError, setRegistrationError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const updateField = (field: keyof RegistrationValues, value: string) => {
-    const values: RegistrationValues = { fullName, phone, email, accountType };
-    values[field] = value;
-    if (field === "fullName") setFullName(value);
-    if (field === "phone") setPhone(value);
-    if (field === "email") setEmail(value);
-    if (field === "accountType") setAccountType(value);
-    if (hasSubmitted) setFieldErrors(validateRegistration(values));
-  };
-
-  const submitRegistration = (event: SubmitEvent<HTMLFormElement>) => {
+  const submitRegistration = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setHasSubmitted(true);
-    const errors = validateRegistration({ fullName, phone, email, accountType });
-    setFieldErrors(errors);
-    if (Object.values(errors).some(Boolean)) return;
-    onNotify(
-      "Demo registration submitted. Connect the registration API to create an account.",
-    );
+    const formData = new FormData(event.currentTarget);
+    const password = String(formData.get("password") ?? "");
+    if (password !== String(formData.get("confirmPassword") ?? "")) {
+      setRegistrationError("The passwords do not match.");
+      return;
+    }
+
+    setRegistrationError("");
+    setIsSubmitting(true);
+    try {
+      const result = await onRegister({
+        name: String(formData.get("name") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
+        email: String(formData.get("email") ?? ""),
+        accountType: String(formData.get("accountType") ?? ""),
+        password,
+        consent: formData.get("consent") === "on",
+      });
+      onNotify(`Account created. Your Customer ID is ${result.customerId}.`);
+      onShowLogin();
+    } catch (error) {
+      setRegistrationError(
+        error instanceof Error
+          ? error.message
+          : "The account could not be created.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <AuthLayout registration>
-      <section className="auth-card" aria-label="Registration form">
+      <section className="auth-card" aria-labelledby="auth-heading">
         <div className="auth-card-brand">
           <Brand />
         </div>
-        <form onSubmit={submitRegistration} noValidate>
+        <h2 id="auth-heading">Create your My Bank account</h2>
+
+        <form onSubmit={submitRegistration}>
           <div className="field-grid">
-            <FormField
-              label="Full legal name"
-              htmlFor="register-name"
-              error={fieldErrors.fullName}
-            >
+            <FormField label="Full legal name" htmlFor="register-name">
               <TextInput
                 id="register-name"
-                value={fullName}
-                onChange={(event) => updateField("fullName", event.target.value)}
+                name="name"
                 autoComplete="name"
                 required
                 maxLength={100}
                 placeholder="Priya Nair"
-                aria-invalid={Boolean(fieldErrors.fullName)}
-                aria-describedby={fieldErrors.fullName ? "register-name-description" : undefined}
               />
             </FormField>
             <FormField
               label="Phone number"
               htmlFor="register-phone"
-              error={fieldErrors.phone}
+              hint="Use an international phone number that can receive SMS."
             >
-              <div className="phone-input">
-                <span className="phone-prefix" aria-label="Country code +91">+91</span>
-                <TextInput
-                  id="register-phone"
-                  value={phone}
-                  onChange={(event) => updateField("phone", event.target.value)}
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  required
-                  maxLength={10}
-                  pattern="[0-9]{10}"
-                  placeholder="9876543210"
-                  aria-invalid={Boolean(fieldErrors.phone)}
-                  aria-describedby={fieldErrors.phone ? "register-phone-description" : undefined}
-                />
-              </div>
+              <TextInput
+                id="register-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                required
+                maxLength={30}
+                placeholder="+44 7700 900412"
+              />
             </FormField>
           </div>
-          <FormField
-            label="Email address"
-            htmlFor="register-email"
-            error={fieldErrors.email}
-          >
-            <div className="input-with-button">
-              <Mail size={15} aria-hidden="true" />
-              <TextInput
-                id="register-email"
-                value={email}
-                onChange={(event) => {
-                  updateField("email", event.target.value);
-                  setIsEmailValid(
-                    event.target.validity.valid &&
-                    emailFormat.test(event.target.value.trim()),
-                  );
-                }}
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-                placeholder="you@example.com"
-                pattern={emailFormat.source}
-                aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "register-email-description" : undefined}
-              />
-              <Button
-                variant="teal"
-                size="small"
-                disabled={!isEmailValid}
-                onClick={() => onNotify("Demo email verification sent.")}
-              >
-                <Mail size={14} aria-hidden="true" /> Verify email
-              </Button>
-            </div>
+          <FormField label="Email address" htmlFor="register-email">
+            <TextInput
+              id="register-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              placeholder="you@example.com"
+            />
           </FormField>
-          <FormField
-            label="Account type"
-            htmlFor="register-account-type"
-            error={fieldErrors.accountType}
-          >
+          <div className="field-grid">
+            <FormField label="Password" htmlFor="register-password">
+              <TextInput
+                id="register-password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={72}
+              />
+            </FormField>
+            <FormField
+              label="Confirm password"
+              htmlFor="register-confirm-password"
+            >
+              <TextInput
+                id="register-confirm-password"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={72}
+              />
+            </FormField>
+          </div>
+          <FormField label="Account type" htmlFor="register-account-type">
             <Select
               id="register-account-type"
-              value={accountType}
-              onChange={(event) => updateField("accountType", event.target.value)}
-              aria-invalid={Boolean(fieldErrors.accountType)}
-              aria-describedby={fieldErrors.accountType ? "register-account-type-description" : undefined}
+              name="accountType"
+              defaultValue="Everyday Current Account"
             >
-              <option> Current Account</option>
-              <option>Savings Account</option>
+              <option>Everyday Current Account</option>
+              <option>Easy Access Savings</option>
             </Select>
           </FormField>
-          <Button type="submit" fullWidth>
-            Create account
+          <label className="consent-box" htmlFor="data-consent">
+            <TextInput
+              id="data-consent"
+              name="consent"
+              type="checkbox"
+              required
+            />
+            <span>
+              I consent to My Bank processing my personal and account data for
+              identity verification, fraud prevention, and personalised banking
+              services in accordance with the Privacy Policy.
+            </span>
+          </label>
+          {registrationError && (
+            <p className="inline-error" role="alert">
+              {registrationError}
+            </p>
+          )}
+          <Button type="submit" fullWidth disabled={isSubmitting}>
+            {isSubmitting ? "Creating account..." : "Create account"}
           </Button>
         </form>
         <p className="auth-footnote">
