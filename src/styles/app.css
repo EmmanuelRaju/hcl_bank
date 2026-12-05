@@ -140,6 +140,9 @@ input:disabled {
   border: 1px solid var(--line);
   border-radius: 9px;
 }
+.auth-card-brand {
+  margin-bottom: 23px;
+}
 .auth-card h2 {
   margin: 0 0 5px;
   font:
