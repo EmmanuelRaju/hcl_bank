@@ -1030,6 +1030,7 @@ input:disabled {
 .detail-item > span {
   color: var(--muted-dark);
   font-size: 9px;
+  font-weight: 700;
 }
 .detail-item > strong {
   font-size: 10px;
@@ -2078,3 +2079,28 @@ body {
 }
 
 .account-number-row { display: inline-flex; align-items: center; gap: 6px; }
+.kyc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  color: var(--teal);
+  background: rgba(0, 128, 128, 0.1);
+  border-radius: 999px;
+  font-weight: 700;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--muted-dark);
+  font-size: 10px;
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

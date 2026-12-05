@@ -61,6 +61,29 @@ describe("filterTransactions", () => {
       toDate: "",
     }).map((transaction) => transaction.remarks)).toEqual(["start", "after"]);
   });
+
+  it("parses en-GB 'Sept' and full month names", () => {
+    const transactions: Transaction[] = [
+      { date: "05 Sept 2026", reference: "A", remarks: "sept", type: "CR", amount: 1 },
+      { date: "06 September 2026", reference: "B", remarks: "september", type: "CR", amount: 1 },
+      { date: "07 Foo 2026", reference: "C", remarks: "bad month", type: "CR", amount: 1 },
+    ];
+    expect(filterTransactions(transactions, {
+      query: "",
+      type: "All (CR / DR)",
+      fromDate: "2026-09-01",
+      toDate: "2026-09-30",
+    }).map((transaction) => transaction.remarks)).toEqual(["sept", "september"]);
+  });
+
+  it("treats a reversed date range as the same range in order", () => {
+    expect(filterTransactions(initialTransactions, {
+      query: "",
+      type: "CR",
+      fromDate: "2026-12-05",
+      toDate: "2026-12-01",
+    })).toHaveLength(1);
+  });
 });
 
 describe("validateTransfer", () => {

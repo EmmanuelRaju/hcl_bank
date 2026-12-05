@@ -16,10 +16,11 @@ const monthNumbers: Record<string, string> = {
 };
 
 const dateToIso = (value: string): string | null => {
-  const parts = value.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+  // en-GB formats September as "Sept", so accept full or longer month names and match on the first three letters.
+  const parts = value.trim().match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{4})$/);
   if (!parts) return null;
   const [, dayText, monthText, yearText] = parts;
-  const month = monthNumbers[monthText.toLowerCase()];
+  const month = monthNumbers[monthText.slice(0, 3).toLowerCase()];
   if (!month) return null;
   const day = Number(dayText);
   const year = Number(yearText);
@@ -43,6 +44,10 @@ export const filterTransactions = (
   filters: TransactionFilters,
 ): Transaction[] => {
   const query = filters.query.trim().toLowerCase();
+  // Tolerate a reversed range instead of silently returning nothing.
+  const [fromDate, toDate] = filters.fromDate && filters.toDate && filters.fromDate > filters.toDate
+    ? [filters.toDate, filters.fromDate]
+    : [filters.fromDate, filters.toDate];
   return transactions.filter((transaction) => {
     const matchesQuery = `${transaction.remarks} ${transaction.reference} ${transaction.date}`
       .toLowerCase()
@@ -50,8 +55,8 @@ export const filterTransactions = (
     const matchesType = filters.type === "All (CR / DR)" || transaction.type === filters.type;
     const isoDate = dateToIso(transaction.date);
     const matchesDate = isoDate !== null
-      && (!filters.fromDate || isoDate >= filters.fromDate)
-      && (!filters.toDate || isoDate <= filters.toDate);
+      && (!fromDate || isoDate >= fromDate)
+      && (!toDate || isoDate <= toDate);
     return matchesQuery && matchesType && matchesDate;
   });
 };
